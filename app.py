@@ -1388,39 +1388,45 @@ if accion == "Nueva Carta Porte":
 
     if "ultima_carta_generada" in st.session_state:
         st.markdown("---")
+        carta_actual = st.session_state.ultima_carta_generada
+        folio_txt = carta_actual.get('folio', '0000001')
+        chofer_txt = carta_actual.get('nombre_chofer', 'OPERADOR')
+        unidad_txt = carta_actual.get('eco_unidad', 'S/N')
+
         st.subheader("📥 Descargar Documentos Generados")
+        st.info(f"✅ **Listo para descargar:** Folio **{folio_txt}** | Operador: **{chofer_txt}** (Unidad: {unidad_txt})")
         
-        eco_actual = str(st.session_state.ultima_carta_generada.get('eco_unidad', '')).strip().upper()
+        eco_actual = str(unidad_txt).strip().upper()
         es_pipa_grande = empresa_activa == "NAUPAGAS" and eco_actual in ["PIPA GRANDE 1", "PIPA GRANDE 2", "PIPA GRANDE 3", "PIPA GRANDE 4"]
 
         if es_pipa_grande:
             col_dl1, col_dl2 = st.columns(2)
             with col_dl1:
-                pdf_bytes_preview = generar_pdf(st.session_state.ultima_carta_generada)
+                pdf_bytes_preview = generar_pdf(carta_actual)
                 st.download_button(
-                    label="📄 Descargar PDF Carta Porte Oficial",
+                    label=f"📄 Descargar Carta Porte #{folio_txt} - {chofer_txt}",
                     data=pdf_bytes_preview,
-                    file_name=f"{empresa_activa}_Folio_{st.session_state.ultima_carta_generada.get('folio', '0000001')}.pdf",
+                    file_name=f"{empresa_activa}_Folio_{folio_txt}_{chofer_txt.replace(' ', '_')}.pdf",
                     mime="application/pdf",
                     key="dl_cp_grande",
                     use_container_width=True
                 )
             with col_dl2:
-                pdf_traslado_bytes = generar_hoja_traslado_pdf(st.session_state.ultima_carta_generada)
+                pdf_traslado_bytes = generar_hoja_traslado_pdf(carta_actual)
                 st.download_button(
-                    label="🚛 Descargar Hoja de Traslado Exclusiva",
+                    label=f"🚛 Descargar Hoja de Traslado #{folio_txt} - {chofer_txt}",
                     data=pdf_traslado_bytes,
-                    file_name=f"Hoja_Traslado_Folio_{st.session_state.ultima_carta_generada.get('folio', '0000001')}.pdf",
+                    file_name=f"Hoja_Traslado_Folio_{folio_txt}_{chofer_txt.replace(' ', '_')}.pdf",
                     mime="application/pdf",
                     key="dl_traslado_grande",
                     use_container_width=True
                 )
         else:
-            pdf_bytes_preview = generar_pdf(st.session_state.ultima_carta_generada)
+            pdf_bytes_preview = generar_pdf(carta_actual)
             st.download_button(
-                label="📄 Descargar PDF Carta Porte Oficial",
+                label=f"📄 Descargar Carta Porte #{folio_txt} - {chofer_txt}",
                 data=pdf_bytes_preview,
-                file_name=f"{empresa_activa}_Folio_{st.session_state.ultima_carta_generada.get('folio', '0000001')}.pdf",
+                file_name=f"{empresa_activa}_Folio_{folio_txt}_{chofer_txt.replace(' ', '_')}.pdf",
                 mime="application/pdf",
                 key="dl_cp_normal",
                 use_container_width=True
