@@ -763,7 +763,7 @@ def generar_pdf(d):
         pdf.set_font("helvetica", "", 8)
         
         folio_val = d.get('folio', '0000001')
-        pdf.cell(0, 5, safe_str(f"FOLIO: {folio_val} | Fecha de Emisión: {d.get('fecha_registro', '')}"), align="C", ln=True)
+        pdf.cell(0, 5, safe_str(f"FOLIO: {folio_val}"), align="C", ln=True)
         pdf.ln(4)
 
         def seccion_pdf(titulo):
@@ -1480,7 +1480,6 @@ elif accion == "Historial de Documentos":
                     col_h1, col_h2, col_h3 = st.columns([3, 3, 2])
                     with col_h1:
                         st.write(f"🔢 **Folio:** {carta.get('folio', 'N/A')}")
-                        st.write(f"📅 **Fecha:** {carta.get('fecha_registro', 'N/A')}")
                         st.write(f"⛽ **Unidad:** {carta.get('tipo_unidad', '')} ({carta.get('eco_unidad', '')})")
                     with col_h2:
                         st.write(f"👤 **Chofer:** {carta.get('nombre_chofer', '')}")
