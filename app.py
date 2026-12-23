@@ -3,6 +3,7 @@ import time as time_module
 from zoneinfo import ZoneInfo
 import io
 import os
+import zipfile
 import requests
 import tempfile
 import streamlit as st
@@ -1067,6 +1068,7 @@ if accion == "Nueva Carta Porte":
                 st.warning("Selecciona al menos un chofer.")
             else:
                 pdfs_lote = []
+                archivos_lote = []
                 folios_ok = []
                 rfc_emisor_m = "NGA1608221S4" if empresa_activa == "NAUPAGAS" else "ECO1608221S4"
                 dir_origen_m = "CARRETERA FEDERAL MÉXICO - VERACRUZ KM. 92.8, Col. El Limon, C.P. 91282, Perote, Veracruz Llave"
@@ -1092,6 +1094,9 @@ if accion == "Nueva Carta Porte":
                         cap_num = float(ch.get("capacidad_num") or 0.0)
                         if es_pipa_grande:
                             pct_u = 70.0
+                            volumen_lote = cap_num * (pct_u / 100.0)
+                        elif cap_num == 4500.0:
+                            pct_u = 60.0
                             volumen_lote = cap_num * (pct_u / 100.0)
                         else:
                             volumen_lote = 2800.0
@@ -1139,31 +1144,55 @@ if accion == "Nueva Carta Porte":
 
                     guardado_ok = True if modo_prueba_lote else guardar_carta_en_nube(carta_m)
                     if guardado_ok:
-                        pdfs_lote.append(generar_pdf(carta_m))
+                        nombre_limpio = nombre_ch.replace(" ", "_")
+                        pdf_cp = generar_pdf(carta_m)
+                        pdfs_lote.append(pdf_cp)
+                        archivos_lote.append((f"{empresa_activa}_Folio_{folio_m}_{nombre_limpio}.pdf", pdf_cp))
                         if es_pipa_grande:
-                            pdfs_lote.append(generar_hoja_traslado_pdf(carta_m))
+                            pdf_tr = generar_hoja_traslado_pdf(carta_m)
+                            pdfs_lote.append(pdf_tr)
+                            archivos_lote.append((f"Hoja_Traslado_Folio_{folio_m}_{nombre_limpio}.pdf", pdf_tr))
                         folios_ok.append(folio_m)
 
                 if pdfs_lote:
-                    st.session_state[f"pdf_unido_{empresa_activa}"] = unir_pdfs_lote(pdfs_lote)
-                    st.session_state[f"pdf_unido_nombre_{empresa_activa}"] = (
-                        f"Cartas_Porte_PRUEBA_{empresa_activa}_{ahora_mx.strftime('%Y%m%d_%H%M')}.pdf"
-                        if modo_prueba_lote
-                        else f"Cartas_Porte_Juntas_{empresa_activa}_{ahora_mx.strftime('%Y%m%d_%H%M')}.pdf"
-                    )
+                    pdf_unido_bytes = unir_pdfs_lote(pdfs_lote)
+                    zip_buffer = io.BytesIO()
+                    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+                        for nombre_arch, pdf_bytes in archivos_lote:
+                            zf.writestr(nombre_arch, pdf_bytes)
+
+                    ts = ahora_mx.strftime("%Y%m%d_%H%M")
+                    tag = "PRUEBA_" if modo_prueba_lote else ""
+                    st.session_state[f"pdf_unido_{empresa_activa}"] = pdf_unido_bytes
+                    st.session_state[f"pdf_unido_nombre_{empresa_activa}"] = f"Cartas_Porte_{tag}{empresa_activa}_{ts}.pdf"
+                    st.session_state[f"zip_lote_{empresa_activa}"] = zip_buffer.getvalue()
+                    st.session_state[f"zip_lote_nombre_{empresa_activa}"] = f"Cartas_Porte_1x1_{tag}{empresa_activa}_{ts}.zip"
+
                     prefijo = "Modo prueba (sin guardar): " if modo_prueba_lote else "Guardado en nube: "
                     st.success(f"{prefijo}{len(folios_ok)} cartas porte listas ({', '.join(folios_ok)}).")
 
         pdf_key = f"pdf_unido_{empresa_activa}"
-        if st.session_state.get(pdf_key):
-            st.download_button(
-                label="Descargar todos los PDF juntos",
-                data=st.session_state[pdf_key],
-                file_name=st.session_state.get(f"pdf_unido_nombre_{empresa_activa}", "Cartas_Porte_Juntas.pdf"),
-                mime="application/pdf",
-                key=f"dl_todos_pdf_juntos_{empresa_activa}",
-                use_container_width=True,
-            )
+        zip_key = f"zip_lote_{empresa_activa}"
+        if st.session_state.get(pdf_key) and st.session_state.get(zip_key):
+            col_d1, col_d2 = st.columns(2)
+            with col_d1:
+                st.download_button(
+                    label="Descargar PDF unido (todas juntas)",
+                    data=st.session_state[pdf_key],
+                    file_name=st.session_state.get(f"pdf_unido_nombre_{empresa_activa}", "Cartas_Porte_Juntas.pdf"),
+                    mime="application/pdf",
+                    key=f"dl_todos_pdf_juntos_{empresa_activa}",
+                    use_container_width=True,
+                )
+            with col_d2:
+                st.download_button(
+                    label="Descargar ZIP (1x1 separadas)",
+                    data=st.session_state[zip_key],
+                    file_name=st.session_state.get(f"zip_lote_nombre_{empresa_activa}", "Cartas_Porte_1x1.zip"),
+                    mime="application/zip",
+                    key=f"dl_zip_1x1_{empresa_activa}",
+                    use_container_width=True,
+                )
 
     st.markdown("---")
 
@@ -1354,7 +1383,12 @@ if accion == "Nueva Carta Porte":
         st.subheader("6. Descripcion y Claves de la Mercancia")
         if tipo_unidad == "Autotanque (Pipa)":
             es_pipa_grande_ind = empresa_activa == "NAUPAGAS" and str(eco_unidad).strip().upper() in {"PIPA GRANDE 1", "PIPA GRANDE 2", "PIPA GRANDE 3", "PIPA GRANDE 4"}
-            pct_default_ind = 70.0 if es_pipa_grande_ind else ((2800.0 / def_capacidad_num * 100.0) if def_capacidad_num > 0 else 70.0)
+            if es_pipa_grande_ind:
+                pct_default_ind = 70.0
+            elif def_capacidad_num == 4500.0:
+                pct_default_ind = 60.0
+            else:
+                pct_default_ind = (2800.0 / def_capacidad_num * 100.0) if def_capacidad_num > 0 else 70.0
             col_calc1, col_calc2 = st.columns(2)
             with col_calc1:
                 capacidad_total_num = st.number_input("Capacidad Total de la Pipa (Litros)", min_value=0.0, value=def_capacidad_num, step=100.0, key=f"cap_pipa_{nombre_chofer}")
@@ -1523,6 +1557,7 @@ elif accion == "Historial de Documentos":
                     col_h1, col_h2, col_h3 = st.columns([3, 3, 2])
                     with col_h1:
                         st.write(f"Folio: {carta.get('folio', 'N/A')}")
+                        st.write(f"Generada: {carta.get('fecha_registro') or 'Sin registro'}")
                         st.write(f"Unidad: {carta.get('tipo_unidad', '')} ({carta.get('eco_unidad', '')})")
                     with col_h2:
                         st.write(f"Chofer: {carta.get('nombre_chofer', '')}")
