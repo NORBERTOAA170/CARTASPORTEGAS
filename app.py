@@ -1,19 +1,24 @@
 from datetime import datetime, time, date
 import time as time_module
 from zoneinfo import ZoneInfo
+import io
 import os
 import requests
 import tempfile
 import streamlit as st
 
-# Supabase SDK para sincronización en la nube
+try:
+    from pypdf import PdfReader, PdfWriter
+    PYPDF_DISPONIBLE = True
+except ImportError:
+    PYPDF_DISPONIBLE = False
+
 try:
     from supabase import create_client
     SUPABASE_DISPONIBLE = True
 except ImportError:
     SUPABASE_DISPONIBLE = False
 
-# Librerías de QR y PDF
 try:
     from fpdf import FPDF
     FPDF_DISPONIBLE = True
@@ -26,20 +31,16 @@ try:
 except ImportError:
     QRCODE_DISPONIBLE = False
 
-# ================= CONFIGURACIÓN DE LA PÁGINA =================
 st.set_page_config(
     page_title="Sistema Unificado - Carta Porte",
-    page_icon="🔥",
     layout="wide"
 )
 
-# Contraseñas fijas solicitadas por empresa
 PASSWORDS = {
     "NAUPAGAS": "NAUPAGAS2026",
     "ECONOGAS": "ECONOGAS2026"
 }
 
-# ================= CREDENCIALES DE SUPABASE (NUBE) =================
 SUPABASE_URL = "https://qikmlgbnwbdmuqziemia.supabase.co"
 SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpa21sZ2Jud2JkbXVxemllbWlhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1MTg0NzUsImV4cCI6MjEwODA5NDQ3NX0.s7J6uZxohN49BocGUwBqc02S7jZFbMOoeF9Om-DYTfQ"
 
@@ -54,7 +55,6 @@ def init_supabase():
 
 supabase = init_supabase()
 
-# ================= CATÁLOGO EXCLUSIVO DE NAUPAGAS (18 OPERADORES) =================
 DEFAULT_CATALOGO_NAUPA = [
     {
         "id": 1,
@@ -418,7 +418,6 @@ DEFAULT_CATALOGO_NAUPA = [
     }
 ]
 
-# ================= CATÁLOGO EXACTO DE ECONOGAS (3 OPERADORES) =================
 DEFAULT_CATALOGO_ECONO = [
     {
         "id": 1,
@@ -482,7 +481,6 @@ DEFAULT_CATALOGO_ECONO = [
     }
 ]
 
-# Inicializar empresa activa en session_state si no existe
 if "empresa_activa" not in st.session_state:
     st.session_state.empresa_activa = "NAUPAGAS"
 
@@ -494,7 +492,6 @@ if f"historial_local_{empresa_activa.lower()}" not in st.session_state:
 if f"folio_local_{empresa_activa.lower()}" not in st.session_state:
     st.session_state[f"folio_local_{empresa_activa.lower()}"] = 109
 
-# ================= FUNCIONES DE SUPABASE =================
 def obtener_siguiente_folio_nube():
     tabla_folio = "folios_naupagas" if empresa_activa == "NAUPAGAS" else "folios_econogas"
     if supabase is not None:
@@ -507,13 +504,11 @@ def obtener_siguiente_folio_nube():
                 return f"{nuevo_folio:07d}"
         except Exception:
             pass
-    
     st.session_state[f"folio_local_{empresa_activa.lower()}"] += 1
     return f"{st.session_state[f'folio_local_{empresa_activa.lower()}']:07d}"
 
 def guardar_carta_en_nube(datos):
     tabla_cartas = "cartas_naupagas" if empresa_activa == "NAUPAGAS" else "cartas_econogas"
-    
     datos_supabase = {
         "folio": datos.get("folio"),
         "nombre_emisor": datos.get("nombre_emisor"),
@@ -545,28 +540,24 @@ def guardar_carta_en_nube(datos):
         "peso_mercancia": datos.get("peso_mercancia"),
         "fecha_registro": datos.get("fecha_registro")
     }
-
     if supabase is not None:
         try:
             supabase.table(tabla_cartas).insert(datos_supabase).execute()
         except Exception as e:
-            st.error(f"❌ Error al guardar en Supabase: {e}")
+            st.error(f"Error al guardar en Supabase: {e}")
             return False
-            
     st.session_state[f"historial_local_{empresa_activa.lower()}"].insert(0, datos)
     return True
 
 def cargar_historial_nube():
     tabla_cartas = "cartas_naupagas" if empresa_activa == "NAUPAGAS" else "cartas_econogas"
     cartas_nube = []
-    
     series_mapeo_fijo = {
         "ALFONSO GONZALEZ ORTIZ": "2FZACHCS46AV28597",
         "MARTIN GONZALEZ LEON": "3ALACYCS7ABAS4691",
         "MARCO ANTONIO ALVARADO DURAN": "3ALACYCS6CDBS9001",
         "ALFONSO GONZALEZ ORTIZ (24,000 LTS)": "3ALFCYCS6CDBF8855"
     }
-
     if supabase is not None:
         try:
             response = supabase.table(tabla_cartas).select("*").order("id", desc=True).execute()
@@ -581,11 +572,10 @@ def cargar_historial_nube():
                     cartas_nube.append(row)
         except Exception:
             pass
-            
-    existente_folios = {c.get('folio') for c in cartas_nube}
+    existente_folios = {c.get("folio") for c in cartas_nube}
     combinado = cartas_nube.copy()
     for local_item in st.session_state[f"historial_local_{empresa_activa.lower()}"]:
-        if local_item.get('folio') not in existente_folios:
+        if local_item.get("folio") not in existente_folios:
             combinado.insert(0, local_item)
     return combinado
 
@@ -597,8 +587,8 @@ def eliminar_carta_nube(carta_id):
         except Exception:
             pass
     st.session_state[f"historial_local_{empresa_activa.lower()}"] = [
-        c for c in st.session_state[f"historial_local_{empresa_activa.lower()}"] 
-        if c.get('id') != carta_id and c.get('folio') != carta_id
+        c for c in st.session_state[f"historial_local_{empresa_activa.lower()}"]
+        if c.get("id") != carta_id and c.get("folio") != carta_id
     ]
     return True
 
@@ -610,17 +600,16 @@ def cargar_catalogo_nube():
             response = supabase.table(tabla_cat).select("*").order("id", desc=False).execute()
             if response.data is not None and len(response.data) > 0:
                 return response.data
-            else:
-                for item in default_cat:
-                    item_limpio = {k: v for k, v in item.items() if k != "id"}
-                    try:
-                        supabase.table(tabla_cat).insert(item_limpio).execute()
-                    except Exception:
-                        item_sin_extras = {k: v for k, v in item_limpio.items() if k not in ["serie", "color"]}
-                        supabase.table(tabla_cat).insert(item_sin_extras).execute()
-                response_init = supabase.table(tabla_cat).select("*").order("id", desc=False).execute()
-                if response_init.data:
-                    return response_init.data
+            for item in default_cat:
+                item_limpio = {k: v for k, v in item.items() if k != "id"}
+                try:
+                    supabase.table(tabla_cat).insert(item_limpio).execute()
+                except Exception:
+                    item_sin_extras = {k: v for k, v in item_limpio.items() if k not in ["serie", "color"]}
+                    supabase.table(tabla_cat).insert(item_sin_extras).execute()
+            response_init = supabase.table(tabla_cat).select("*").order("id", desc=False).execute()
+            if response_init.data:
+                return response_init.data
         except Exception:
             pass
     return default_cat
@@ -637,9 +626,9 @@ def guardar_chofer_nube(datos):
                 supabase.table(tabla_cat).insert(datos_base).execute()
                 return True
             except Exception as e2:
-                st.error(f"❌ Error al guardar en Supabase: {e2}")
+                st.error(f"Error al guardar en Supabase: {e2}")
                 return False
-    st.error("❌ No hay conexión activa con Supabase.")
+    st.error("No hay conexion activa con Supabase.")
     return False
 
 def actualizar_chofer_nube(chofer_id, datos):
@@ -650,7 +639,6 @@ def actualizar_chofer_nube(chofer_id, datos):
                 res = supabase.table(tabla_cat).update(datos).eq("id", chofer_id).execute()
             else:
                 res = supabase.table(tabla_cat).update(datos).eq("nombre", datos.get("nombre")).execute()
-            
             if res.data and len(res.data) > 0:
                 return True
         except Exception:
@@ -660,13 +648,12 @@ def actualizar_chofer_nube(chofer_id, datos):
                     res = supabase.table(tabla_cat).update(datos_base).eq("id", chofer_id).execute()
                 else:
                     res = supabase.table(tabla_cat).update(datos_base).eq("nombre", datos.get("nombre")).execute()
-                
                 if res.data and len(res.data) > 0:
                     return True
             except Exception as e2:
-                st.error(f"❌ Error real al actualizar en Supabase: {e2}")
+                st.error(f"Error real al actualizar en Supabase: {e2}")
                 return False
-    st.error("❌ No se pudo confirmar la actualización en la base de datos.")
+    st.error("No se pudo confirmar la actualizacion en la base de datos.")
     return False
 
 def eliminar_chofer_nube(chofer_id):
@@ -679,7 +666,7 @@ def eliminar_chofer_nube(chofer_id):
                 supabase.table(tabla_cat).delete().eq("nombre", chofer_id).execute()
             return True
         except Exception as e:
-            st.error(f"❌ Error al eliminar en Supabase: {e}")
+            st.error(f"Error al eliminar en Supabase: {e}")
             return False
     return False
 
@@ -719,7 +706,7 @@ def safe_str(val):
     if val is None:
         return ""
     texto = str(val).replace("–", "-").replace("—", "-")
-    return texto.encode('latin-1', 'replace').decode('latin-1')
+    return texto.encode("latin-1", "replace").decode("latin-1")
 
 def generar_qr_tempfile(contenido):
     if not QRCODE_DISPONIBLE:
@@ -730,7 +717,7 @@ def generar_qr_tempfile(contenido):
         qr.make(fit=True)
         img = qr.make_image(fill_color="black", back_color="white")
         tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".png")
-        img.save(tmp.name, format='PNG')
+        img.save(tmp.name, format="PNG")
         tmp.close()
         return tmp.name
     except Exception:
@@ -739,9 +726,9 @@ def generar_qr_tempfile(contenido):
 def generar_pdf(d):
     qr_path = None
     try:
-        pdf = FPDF(orientation='P', unit='mm', format='A4')
+        pdf = FPDF(orientation="P", unit="mm", format="A4")
         pdf.add_page()
-        
+
         if empresa_activa == "ECONOGAS":
             if os.path.exists("logo.jpg"):
                 try: pdf.image("logo.jpg", 12, 8, 30)
@@ -761,8 +748,7 @@ def generar_pdf(d):
         pdf.set_font("helvetica", "B", 11)
         pdf.cell(0, 6, safe_str("CARTA PORTE"), align="C", ln=True)
         pdf.set_font("helvetica", "", 8)
-        
-        folio_val = d.get('folio', '0000001')
+        folio_val = d.get("folio", "0000001")
         pdf.cell(0, 5, safe_str(f"FOLIO: {folio_val}"), align="C", ln=True)
         pdf.ln(4)
 
@@ -804,12 +790,12 @@ def generar_pdf(d):
         pdf.cell(12, 5, safe_str("RFC:"), ln=0)
         pdf.set_font("helvetica", "", 8)
         pdf.cell(0, 5, safe_str(f"{d.get('rfc_origen', '')}"), ln=1)
-        
+
         pdf.set_font("helvetica", "B", 8)
         pdf.cell(28, 5, safe_str("Fecha de Salida:"), ln=0)
         pdf.set_font("helvetica", "", 8)
         pdf.cell(0, 5, safe_str(f"{d.get('fecha_salida', '')}"), ln=1)
-        
+
         pdf.set_font("helvetica", "B", 8)
         pdf.cell(18, 5, safe_str("Dirección:"), ln=0)
         pdf.set_font("helvetica", "", 8)
@@ -824,14 +810,14 @@ def generar_pdf(d):
         pdf.set_font("helvetica", "B", 8)
         pdf.cell(12, 5, safe_str("RFC:"), ln=0)
         pdf.set_font("helvetica", "", 8)
-        rfc_dest_val = d.get('rfc_destino', '') if str(d.get('rfc_destino', '')).strip() else "S/N (Público General)"
+        rfc_dest_val = d.get("rfc_destino", "") if str(d.get("rfc_destino", "")).strip() else "S/N (Público General)"
         pdf.cell(0, 5, safe_str(f"{rfc_dest_val}"), ln=1)
-        
+
         pdf.set_font("helvetica", "B", 8)
         pdf.cell(28, 5, safe_str("Llegada Estimada:"), ln=0)
         pdf.set_font("helvetica", "", 8)
         pdf.cell(0, 5, safe_str(f"{d.get('fecha_llegada', '')}"), ln=1)
-        
+
         pdf.set_font("helvetica", "B", 8)
         pdf.cell(18, 5, safe_str("Dirección:"), ln=0)
         pdf.set_font("helvetica", "", 8)
@@ -841,22 +827,19 @@ def generar_pdf(d):
         seccion_pdf("6. DESCRIPCIÓN Y CLAVES DE LA MERCANCÍA")
         pdf.set_font("helvetica", "", 8)
         pdf.cell(0, 5, safe_str(f"Producto: {d.get('desc_mercancia', '')} | Clave SAT: {d.get('clave_prod_sat', '')}"), ln=1)
-        
-        peso_val = d.get('peso_mercancia', '')
+        peso_val = d.get("peso_mercancia", "")
         if peso_val and peso_val != "N/A":
             pdf.cell(95, 5, safe_str(f"Cantidad: {d.get('cantidad_mercancia', '')} ({d.get('clave_unidad_sat', '')})"), ln=0)
             pdf.cell(95, 5, safe_str(f"Peso Total: {peso_val}"), ln=1)
         else:
             pdf.cell(0, 5, safe_str(f"Cantidad: {d.get('cantidad_mercancia', '')} ({d.get('clave_unidad_sat', '')})"), ln=1)
-            
         pdf.ln(4)
 
         seccion_pdf("7. VALIDACIÓN Y VERIFICACIÓN OPERATIVA")
         enlace_qr = "https://l1nq.com/3aqpov5"
         qr_path = generar_qr_tempfile(enlace_qr)
-        
+        y_inicial = pdf.get_y()
         if qr_path and os.path.exists(qr_path):
-            y_inicial = pdf.get_y()
             try: pdf.image(qr_path, x=15, y=y_inicial, w=38)
             except: pass
             pdf.set_x(56)
@@ -879,19 +862,15 @@ def generar_pdf(d):
         pdf.set_font("helvetica", "B", 8)
         pdf.multi_cell(0, 4, safe_str("SI USTED TIENE UNA DUDA O PREGUNTA SOBRE ESTA CARTA PORTE, FAVOR DE CONTACTARNOS AL NÚMERO 282 - 103 - 3534"), align="C")
 
-        out = pdf.output(dest='S')
-        if isinstance(out, str):
-            return out.encode('latin1')
-        return bytes(out)
+        out = pdf.output(dest="S")
+        return out.encode("latin-1") if isinstance(out, str) else bytes(out)
     except Exception as e:
         pdf_err = FPDF()
         pdf_err.add_page()
         pdf_err.set_font("helvetica", "B", 12)
-        pdf_err.cell(0, 10, safe_str(f"Error técnico PDF: {str(e)[:45]}"), ln=True)
-        out_err = pdf_err.output(dest='S')
-        if isinstance(out_err, str):
-            return out_err.encode('latin1')
-        return bytes(out_err)
+        pdf_err.cell(0, 10, safe_str(f"Error tecnico PDF: {str(e)[:45]}"), ln=True)
+        out_err = pdf_err.output(dest="S")
+        return out_err.encode("latin-1") if isinstance(out_err, str) else bytes(out_err)
     finally:
         if qr_path and os.path.exists(qr_path):
             try: os.remove(qr_path)
@@ -899,59 +878,45 @@ def generar_pdf(d):
 
 def generar_hoja_traslado_pdf(d):
     try:
-        pdf = FPDF(orientation='P', unit='mm', format='A4')
+        pdf = FPDF(orientation="P", unit="mm", format="A4")
         pdf.add_page()
-        
-        logo_path = "logo.jpg"
-        if os.path.exists(logo_path):
-            try: pdf.image(logo_path, x=135, y=8, w=65)
+        if os.path.exists("logo.jpg"):
+            try: pdf.image("logo.jpg", x=135, y=8, w=65)
             except: pass
 
         pdf.set_y(38)
         pdf.set_font("helvetica", "B", 9)
-        
         meses_es = {
             "01": "enero", "02": "febrero", "03": "marzo", "04": "abril",
             "05": "mayo", "06": "junio", "07": "julio", "08": "agosto",
             "09": "septiembre", "10": "octubre", "11": "noviembre", "12": "diciembre"
         }
-        
-        f_salida_str = d.get('fecha_salida', '') or d.get('fecha_registro', '')
+        f_salida_str = d.get("fecha_salida", "") or d.get("fecha_registro", "")
         try:
             fecha_parte = f_salida_str.split()[0]
-            dia, mes, anio = fecha_parte.split('/')
-            mes_nombre = meses_es.get(mes, "noviembre")
-            fecha_formal = f"{int(dia)} de {mes_nombre} de {anio}"
-        except:
+            dia, mes, anio = fecha_parte.split("/")
+            fecha_formal = f"{int(dia)} de {meses_es.get(mes, 'noviembre')} de {anio}"
+        except Exception:
             fecha_formal = "4 de noviembre de 2026"
 
         pdf.cell(0, 6, safe_str(f"TOTALCO, VER., A {fecha_formal.upper()}"), align="R", ln=True)
         pdf.ln(12)
 
         pdf.set_font("helvetica", "", 10)
-        
-        litros_txt = d.get('cantidad_mercancia', '6,950 LITROS')
-        marca_unidad = d.get('marca_modelo', 'FREIGHTLINER')
-        capacidad_unidad = d.get('capacidad', '13,900 LTS.')
-        placas_unidad = d.get('placas', 'XX-2879-A')
-        
+        litros_txt = d.get("cantidad_mercancia", "6,950 LITROS")
+        marca_unidad = d.get("marca_modelo", "FREIGHTLINER")
+        capacidad_unidad = d.get("capacidad", "13,900 LTS.")
+        placas_unidad = d.get("placas", "XX-2879-A")
         mapa_series_fijas = {
             "ALFONSO GONZALEZ ORTIZ": "2FZACHCS46AV28597",
             "MARTIN GONZALEZ LEON": "3ALACYCS7ABAS4691",
             "MARCO ANTONIO ALVARADO DURAN": "3ALACYCS6CDBS9001",
             "ALFONSO GONZALEZ ORTIZ (24,000 LTS)": "3ALFCYCS6CDBF8855"
         }
-        
-        chofer_unidad = d.get('nombre_chofer', '')
-        serie_unidad = d.get('serie', '') or d.get('serie_unidad', '')
-        
-        if chofer_unidad in mapa_series_fijas:
-            serie_unidad = mapa_series_fijas[chofer_unidad]
-        elif not serie_unidad or serie_unidad == "S/N":
-            serie_unidad = "S/N"
-            
+        chofer_unidad = d.get("nombre_chofer", "")
+        serie_unidad = mapa_series_fijas.get(chofer_unidad, d.get("serie") or d.get("serie_unidad") or "S/N")
         color_unidad = "GRIS"
-        destino_unidad = d.get('dir_destino', '') or d.get('nombre_destino', 'GUADALUPE VICTORIA, PUEBLA')
+        destino_unidad = d.get("dir_destino", "") or d.get("nombre_destino", "GUADALUPE VICTORIA, PUEBLA")
 
         texto_traslado = (
             f"TRASLADO DE {litros_txt} DE GAS L.P., SALIENDO DE LA PLANTA DENOMINADA NAUPA "
@@ -961,41 +926,44 @@ def generar_hoja_traslado_pdf(d):
             f"{placas_unidad} COLOR {color_unidad}, SERIE {serie_unidad}, OPERADOR DE LA UNIDAD {chofer_unidad} "
             f"CON DESTINO A {destino_unidad}."
         )
-
         pdf.multi_cell(0, 7, safe_str(texto_traslado), align="J")
         pdf.ln(45)
 
         pdf.set_font("helvetica", "B", 10)
         pdf.cell(0, 6, safe_str("ATENTAMENTE"), align="C", ln=True)
         pdf.ln(18)
-        
         pdf.cell(0, 6, safe_str("__________________________________________________"), align="C", ln=True)
         pdf.cell(0, 6, safe_str("GERENTE GENERAL"), align="C", ln=True)
         pdf.set_font("helvetica", "B", 11)
         pdf.cell(0, 6, safe_str("JOSE GUADALUPE MARTINEZ ORTIZ"), align="C", ln=True)
 
-        out = pdf.output(dest='S')
-        if isinstance(out, str):
-            return out.encode('latin1')
-        return bytes(out)
+        out = pdf.output(dest="S")
+        return out.encode("latin-1") if isinstance(out, str) else bytes(out)
     except Exception as e:
         pdf_err = FPDF()
         pdf_err.add_page()
         pdf_err.set_font("helvetica", "B", 12)
-        pdf_err.cell(0, 10, safe_str(f"Error técnico Hoja Traslado: {str(e)[:45]}"), ln=True)
-        out_err = pdf_err.output(dest='S')
-        if isinstance(out_err, str):
-            return out_err.encode('latin1')
-        return bytes(out_err)
+        pdf_err.cell(0, 10, safe_str(f"Error tecnico Hoja Traslado: {str(e)[:45]}"), ln=True)
+        out_err = pdf_err.output(dest="S")
+        return out_err.encode("latin-1") if isinstance(out_err, str) else bytes(out_err)
 
-# ================= BARRA LATERAL =================
+def unir_pdfs_lote(lista_pdfs):
+    writer = PdfWriter()
+    for pdf_bytes in lista_pdfs:
+        reader = PdfReader(io.BytesIO(pdf_bytes))
+        for page in reader.pages:
+            writer.add_page(page)
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
 logo_naupa_path = "logo.jpg" if os.path.exists("logo.jpg") else "logo.png"
 logo_econo_path = "logo_econogas.jpg" if os.path.exists("logo_econogas.jpg") else "logo_econogas.png"
 
 with st.sidebar:
-    st.markdown("### Selección de Empresa")
+    st.markdown("### Seleccion de Empresa")
     st.caption("Cambie de entorno operativo:")
-    
+
     col_n1, col_n2 = st.columns([1.2, 3])
     with col_n1:
         if os.path.exists(logo_naupa_path):
@@ -1006,9 +974,9 @@ with st.sidebar:
                 st.session_state.empresa_activa = "NAUPAGAS"
                 st.session_state["auth_naupagas"] = False
                 st.rerun()
-        
+
     st.markdown("---")
-    
+
     col_e1, col_e2 = st.columns([1.2, 3])
     with col_e1:
         if os.path.exists(logo_econo_path):
@@ -1019,60 +987,182 @@ with st.sidebar:
                 st.session_state.empresa_activa = "ECONOGAS"
                 st.session_state["auth_econogas"] = False
                 st.rerun()
-        
+
     st.markdown("---")
-    
+
     if st.session_state[auth_key]:
-        st.markdown(f"### 🎛️ Menú {empresa_activa}")
-        accion = st.radio("Selecciona una opción:", ["Nueva Carta Porte", "Historial de Documentos", "⚙️ Administrar Catálogo"])
+        st.markdown(f"### Menu {empresa_activa}")
+        accion = st.radio("Selecciona una opcion:", ["Nueva Carta Porte", "Historial de Documentos", "Administrar Catalogo"])
         st.markdown("---")
-        if st.button("Cerrar Sesión", key="btn_cerrar_sesion", use_container_width=True):
+        if st.button("Cerrar Sesion", key="btn_cerrar_sesion", use_container_width=True):
             st.session_state[auth_key] = False
             st.rerun()
     else:
         accion = None
 
-# ================= LOGIN =================
 if not st.session_state[auth_key]:
     col1, col2, col3 = st.columns([1, 1.5, 1])
     with col2:
         logo_activo = logo_naupa_path if empresa_activa == "NAUPAGAS" else logo_econo_path
         if os.path.exists(logo_activo):
             st.image(logo_activo, use_container_width=True)
-        else:
-            st.markdown("<h1 style='text-align: center;'>🔥</h1>", unsafe_allow_html=True)
-            
     st.markdown(f"<h2 style='text-align: center; color: #004080;'>{empresa_activa} S.A. DE C.V.</h2>", unsafe_allow_html=True)
-    st.markdown("<p style='text-align: center; color: gray;'>Módulo de Generación de Carta Porte</p>", unsafe_allow_html=True)
-    
+    st.markdown("<p style='text-align: center; color: gray;'>Modulo de Generacion de Carta Porte</p>", unsafe_allow_html=True)
     col_a1, col_a2, col_a3 = st.columns([1, 1.2, 1])
     with col_a2:
-        pass_input = st.text_input("Contraseña de Acceso", type="password")
-        if st.button("Ingresar al Módulo", key="btn_ingresar_modulo", type="primary", use_container_width=True):
+        pass_input = st.text_input("Contrasena de Acceso", type="password")
+        if st.button("Ingresar al Modulo", key="btn_ingresar_modulo", type="primary", use_container_width=True):
             if pass_input == PASSWORDS.get(empresa_activa):
                 st.session_state[auth_key] = True
                 st.rerun()
             else:
-                st.error("Contraseña incorrecta.")
+                st.error("Contrasena incorrecta.")
     st.stop()
 
 ahora_mx = datetime.now(ZoneInfo("America/Mexico_City"))
 CATALOGO_CHOFERES_ACTIVO = cargar_catalogo_nube()
 
 if accion == "Nueva Carta Porte":
-    st.title(f"📄 {empresa_activa} - Generador de Carta Porte")
-    st.write("Complete los campos oficiales requeridos para el tránsito seguro de la unidad.")
+    st.title(f"{empresa_activa} - Generador de Carta Porte")
+    st.write("Complete los campos oficiales requeridos para el transito seguro de la unidad.")
+
+    with st.expander("Generar Cartas Porte Masivas", expanded=False):
+        opciones_masivas = {}
+        for c in CATALOGO_CHOFERES_ACTIVO:
+            etiqueta = f"{str(c.get('placas', 'S/P')).strip().upper()} - {c.get('nombre', '').strip()}"
+            opciones_masivas[etiqueta] = c
+
+        seleccion_masiva = st.multiselect(
+            "Selecciona los choferes (PLACA - nombre del chofer):",
+            options=list(opciones_masivas.keys()),
+            key=f"ms_choferes_{empresa_activa}",
+        )
+        col_mf1, col_mf2, col_mf3, col_mf4 = st.columns(4)
+        with col_mf1:
+            m_fecha_salida = st.date_input("Fecha de Salida", value=ahora_mx.date(), key="m_f_sal")
+        with col_mf2:
+            m_hora_salida = st.text_input("Hora Salida (HH:MM)", value="07:00", key="m_h_sal")
+        with col_mf3:
+            m_fecha_llegada = st.date_input("Fecha Llegada", value=ahora_mx.date(), key="m_f_lleg")
+        with col_mf4:
+            m_hora_llegada = st.text_input("Hora Llegada (HH:MM)", value="18:00", key="m_h_lleg")
+
+        modo_prueba_lote = st.checkbox(
+            "Modo prueba (no guarda en Supabase ni avanza folios)",
+            value=True,
+            key=f"chk_prueba_{empresa_activa}",
+        )
+
+        if st.button("Generar varios", key="btn_generar_varios", type="primary", use_container_width=True):
+            if not PYPDF_DISPONIBLE:
+                st.error("Falta instalar pypdf en el entorno o requirements.txt.")
+            elif not seleccion_masiva:
+                st.warning("Selecciona al menos un chofer.")
+            else:
+                pdfs_lote = []
+                folios_ok = []
+                rfc_emisor_m = "NGA1608221S4" if empresa_activa == "NAUPAGAS" else "ECO1608221S4"
+                dir_origen_m = "CARRETERA FEDERAL MÉXICO - VERACRUZ KM. 92.8, Col. El Limon, C.P. 91282, Perote, Veracruz Llave"
+                pipas_grandes = {"PIPA GRANDE 1", "PIPA GRANDE 2", "PIPA GRANDE 3", "PIPA GRANDE 4"}
+                series_fijas = {
+                    "ALFONSO GONZALEZ ORTIZ": "2FZACHCS46AV28597",
+                    "MARTIN GONZALEZ LEON": "3ALACYCS7ABAS4691",
+                    "MARCO ANTONIO ALVARADO DURAN": "3ALACYCS6CDBS9001",
+                    "ALFONSO GONZALEZ ORTIZ (24,000 LTS)": "3ALFCYCS6CDBF8855",
+                }
+
+                for idx_p, etiqueta in enumerate(seleccion_masiva, start=1):
+                    ch = opciones_masivas[etiqueta]
+                    folio_m = f"PRUEBA-{idx_p:03d}" if modo_prueba_lote else obtener_siguiente_folio_nube()
+                    nombre_ch = ch.get("nombre", "")
+                    tipo_u = ch.get("tipo_unidad_sat", "Autotanque (Pipa)")
+                    eco_u = str(ch.get("eco") or "S/N").strip().upper()
+                    es_pipa_grande = empresa_activa == "NAUPAGAS" and eco_u in pipas_grandes
+                    ruta_propia = (ch.get("ruta") or "").strip()
+                    dir_destino_m = f"{ruta_propia}, Veracruz" if ruta_propia else "Veracruz"
+
+                    if tipo_u == "Autotanque (Pipa)":
+                        cap_num = float(ch.get("capacidad_num") or 0.0)
+                        pct_u = 70.0
+                        cant_txt = f"{cap_num * (pct_u / 100.0):,.2f} Litros (Porcentaje: {pct_u:.1f}%)"
+                        unidad_sat, peso_txt, desc_m = "LTR - Litros", "N/A", "Gas Licuado de Petróleo (Gas LP)"
+                    else:
+                        c20, c30 = int(ch.get("cant_20") or 0), int(ch.get("cant_30") or 0)
+                        cant_txt = f"{c20 + c30} Piezas ({c20} de 20kg, {c30} de 30kg)"
+                        unidad_sat, peso_txt, desc_m = "H87 - Pieza", f"{(c20 * 20.0) + (c30 * 30.0):,.2f} KG", "Gas Licuado de Petróleo (Gas LP en Cilindros)"
+
+                    carta_m = {
+                        "folio": folio_m,
+                        "nombre_emisor": f"{empresa_activa} S.A. de C.V.",
+                        "rfc_emisor": rfc_emisor_m,
+                        "num_permiso_sct": "LP/20474/DIST/PLA/2017",
+                        "nombre_chofer": nombre_ch,
+                        "rfc_chofer": ch.get("rfc", ""),
+                        "tipo_licencia": ch.get("tipo", ""),
+                        "num_licencia": ch.get("licencia", ""),
+                        "tipo_unidad": tipo_u,
+                        "eco_unidad": eco_u,
+                        "placas": ch.get("placas", ""),
+                        "marca_modelo": ch.get("marca", ""),
+                        "capacidad": ch.get("capacidad_txt", ""),
+                        "aseguradora": ch.get("aseguradora", ""),
+                        "num_poliza": ch.get("poliza", ""),
+                        "rfc_origen": rfc_emisor_m,
+                        "nombre_origen": empresa_activa,
+                        "fecha_salida": f"{m_fecha_salida.strftime('%d/%m/%Y')} {m_hora_salida}",
+                        "dir_origen": dir_origen_m,
+                        "rfc_destino": "",
+                        "nombre_destino": "Varios clientes",
+                        "fecha_llegada": f"{m_fecha_llegada.strftime('%d/%m/%Y')} {m_hora_llegada}",
+                        "dir_destino": dir_destino_m,
+                        "cantidad_mercancia": cant_txt,
+                        "clave_unidad_sat": unidad_sat,
+                        "desc_mercancia": desc_m,
+                        "clave_prod_sat": "15111510 (Gas LP)",
+                        "peso_mercancia": peso_txt,
+                        "fecha_registro": ahora_mx.strftime("%d/%m/%Y %H:%M"),
+                        "serie": series_fijas.get(nombre_ch, ch.get("serie") or "S/N"),
+                        "color": "GRIS",
+                    }
+
+                    guardado_ok = True if modo_prueba_lote else guardar_carta_en_nube(carta_m)
+                    if guardado_ok:
+                        pdfs_lote.append(generar_pdf(carta_m))
+                        if es_pipa_grande:
+                            pdfs_lote.append(generar_hoja_traslado_pdf(carta_m))
+                        folios_ok.append(folio_m)
+
+                if pdfs_lote:
+                    st.session_state[f"pdf_unido_{empresa_activa}"] = unir_pdfs_lote(pdfs_lote)
+                    st.session_state[f"pdf_unido_nombre_{empresa_activa}"] = (
+                        f"Cartas_Porte_PRUEBA_{empresa_activa}_{ahora_mx.strftime('%Y%m%d_%H%M')}.pdf"
+                        if modo_prueba_lote
+                        else f"Cartas_Porte_Juntas_{empresa_activa}_{ahora_mx.strftime('%Y%m%d_%H%M')}.pdf"
+                    )
+                    prefijo = "Modo prueba (sin guardar): " if modo_prueba_lote else "Guardado en nube: "
+                    st.success(f"{prefijo}{len(folios_ok)} cartas porte listas ({', '.join(folios_ok)}).")
+
+        pdf_key = f"pdf_unido_{empresa_activa}"
+        if st.session_state.get(pdf_key):
+            st.download_button(
+                label="Descargar todos los PDF juntos",
+                data=st.session_state[pdf_key],
+                file_name=st.session_state.get(f"pdf_unido_nombre_{empresa_activa}", "Cartas_Porte_Juntas.pdf"),
+                mime="application/pdf",
+                key=f"dl_todos_pdf_juntos_{empresa_activa}",
+                use_container_width=True,
+            )
+
     st.markdown("---")
 
     with st.container(border=True):
-        st.subheader("1. 🏢 Datos del Emisor y Permiso de Distribución")
+        st.subheader("1. Datos del Emisor y Permiso de Distribucion")
         col_e1, col_e2 = st.columns(2)
         with col_e1:
-            nombre_emisor = st.text_input("Razón Social / Empresa Emisora", value=f"{empresa_activa} S.A. de C.V.")
+            nombre_emisor = st.text_input("Razon Social / Empresa Emisora", value=f"{empresa_activa} S.A. de C.V.")
         with col_e2:
             rfc_emisor = st.text_input("RFC del Emisor", value="NGA1608221S4" if empresa_activa == "NAUPAGAS" else "ECO1608221S4")
-        
-        num_permiso_sct = st.text_input("Permiso de Distribución de Gas LP", value="LP/20474/DIST/PLA/2017")
+        num_permiso_sct = st.text_input("Permiso de Distribucion de Gas LP", value="LP/20474/DIST/PLA/2017")
 
     def_tipo_unidad_sat = "Autotanque (Pipa)"
     def_eco = ""
@@ -1089,16 +1179,14 @@ if accion == "Nueva Carta Porte":
     def_color = "GRIS"
 
     with st.container(border=True):
-        st.subheader("2. 👤 Datos del Operador / Chofer (Figura Transporte)")
-        
-        modo_chofer = st.radio("Modo de Selección de Chofer:", ["Catálogo de Operadores", "Personalizado (Manual)"], horizontal=True)
+        st.subheader("2. Datos del Operador / Chofer (Figura Transporte)")
+        modo_chofer = st.radio("Modo de Seleccion de Chofer:", ["Catalogo de Operadores", "Personalizado (Manual)"], horizontal=True)
 
-        if modo_chofer == "Catálogo de Operadores" and CATALOGO_CHOFERES_ACTIVO:
+        if modo_chofer == "Catalogo de Operadores" and CATALOGO_CHOFERES_ACTIVO:
             nombres_choferes = [c["nombre"] for c in CATALOGO_CHOFERES_ACTIVO]
-            chofer_seleccionado = st.selectbox("Seleccione al Chofer del Catálogo", options=nombres_choferes)
-            
+            chofer_seleccionado = st.selectbox("Seleccione al Chofer del Catalogo", options=nombres_choferes)
             datos_chofer_actual = next((c for c in CATALOGO_CHOFERES_ACTIVO if c["nombre"] == chofer_seleccionado), CATALOGO_CHOFERES_ACTIVO[0])
-            
+
             def_tipo_unidad_sat = datos_chofer_actual.get("tipo_unidad_sat", "Autotanque (Pipa)")
             def_eco = datos_chofer_actual.get("eco", "")
             def_placas = datos_chofer_actual.get("placas", "")
@@ -1110,18 +1198,14 @@ if accion == "Nueva Carta Porte":
             def_aseguradora = datos_chofer_actual.get("aseguradora", "")
             def_poliza = datos_chofer_actual.get("poliza", "")
             def_ruta = datos_chofer_actual.get("ruta", "")
-            
+
             serie_mapeo_fijo_local = {
                 "ALFONSO GONZALEZ ORTIZ": "2FZACHCS46AV28597",
                 "MARTIN GONZALEZ LEON": "3ALACYCS7ABAS4691",
                 "MARCO ANTONIO ALVARADO DURAN": "3ALACYCS6CDBS9001",
                 "ALFONSO GONZALEZ ORTIZ (24,000 LTS)": "3ALFCYCS6CDBF8855"
             }
-            if chofer_seleccionado in serie_mapeo_fijo_local:
-                def_serie = serie_mapeo_fijo_local[chofer_seleccionado]
-            else:
-                def_serie = datos_chofer_actual.get("serie", "") or datos_chofer_actual.get("serie_unidad", "S/N")
-                
+            def_serie = serie_mapeo_fijo_local.get(chofer_seleccionado, datos_chofer_actual.get("serie", "") or datos_chofer_actual.get("serie_unidad", "S/N"))
             def_color = "GRIS"
 
             col_c1, col_c2 = st.columns(2)
@@ -1130,7 +1214,7 @@ if accion == "Nueva Carta Porte":
                 rfc_chofer = st.text_input("RFC del Chofer (Oficial)", value=datos_chofer_actual.get("rfc", ""), disabled=True)
             with col_c2:
                 tipo_licencia = st.text_input("Tipo de Licencia (Oficial)", value=datos_chofer_actual.get("tipo", ""), disabled=True)
-                num_licencia = st.text_input("Número de Licencia (Oficial)", value=datos_chofer_actual.get("licencia", ""), disabled=True)
+                num_licencia = st.text_input("Numero de Licencia (Oficial)", value=datos_chofer_actual.get("licencia", ""), disabled=True)
         else:
             col_c1, col_c2 = st.columns(2)
             with col_c1:
@@ -1138,39 +1222,37 @@ if accion == "Nueva Carta Porte":
                 rfc_chofer = st.text_input("RFC del Chofer", placeholder="XAXX010101000")
             with col_c2:
                 tipo_licencia = st.selectbox("Tipo de Licencia", ["Federal", "Estatal", "Chofer / Vendedor"])
-                num_licencia = st.text_input("Número de Licencia", placeholder="Número oficial de licencia")
+                num_licencia = st.text_input("Numero de Licencia", placeholder="Numero oficial de licencia")
 
     with st.container(border=True):
-        st.subheader("3. ⛽ Datos de la Unidad")
+        st.subheader("3. Datos de la Unidad")
         col_u1, col_u2 = st.columns(2)
         with col_u1:
-            if modo_chofer == "Catálogo de Operadores":
-                tipo_unidad = st.text_input("Tipo de Unidad (Oficial por Catálogo)", value=def_tipo_unidad_sat, disabled=True)
+            if modo_chofer == "Catalogo de Operadores":
+                tipo_unidad = st.text_input("Tipo de Unidad (Oficial por Catalogo)", value=def_tipo_unidad_sat, disabled=True)
             else:
                 tipo_unidad = st.selectbox("Tipo de Unidad", ["Autotanque (Pipa)", "Vehículo Repartidor (Cilindrera)"])
-                
-            eco_unidad = st.text_input("Número Económico", value=def_eco, placeholder="Ej. 13")
+            eco_unidad = st.text_input("Numero Economico", value=def_eco, placeholder="Ej. 13")
             placas = st.text_input("Placas", value=def_placas, placeholder="Ej. XU08753")
         with col_u2:
             marca_modelo = st.text_input("Marca / Modelo", value=def_marca, placeholder="Ej. CHEVROLET 3500")
             capacidad = st.text_input("Capacidad descriptiva de la unidad", value=def_capacidad_txt, placeholder="Ej. 4,000 Lts")
 
     with st.container(border=True):
-        st.subheader("4. 🛡️ Póliza de Seguro")
+        st.subheader("4. Poliza de Seguro")
         col_s1, col_s2 = st.columns(2)
         with col_s1:
-            aseguradora = st.text_input("Compañía Aseguradora", value=def_aseguradora, placeholder="Ej. Qualitas")
+            aseguradora = st.text_input("Compania Aseguradora", value=def_aseguradora, placeholder="Ej. Qualitas")
         with col_s2:
-            num_poliza = st.text_input("Número de Póliza", value=def_poliza, placeholder="Ej. 7150013983")
+            num_poliza = st.text_input("Numero de Poliza", value=def_poliza, placeholder="Ej. 7150013983")
 
     with st.container(border=True):
-        st.subheader("5. 📍 Ruta de Tránsito (Origen y Destino)")
+        st.subheader("5. Ruta de Transito (Origen y Destino)")
         col_origen, col_destino = st.columns(2)
 
         with col_origen:
-            st.markdown("#### 🛫 ORIGEN")
+            st.markdown("#### ORIGEN")
             tipo_modo_origen = st.radio("Modalidad de Origen:", [f"Planta {empresa_activa} (Oficial)", "Otro Origen (Manual)"], horizontal=False, key="radio_origen")
-            
             col_f1, col_f2 = st.columns(2)
             with col_f1:
                 f_salida_date = st.date_input("Fecha de Salida", value=ahora_mx.date())
@@ -1188,7 +1270,6 @@ if accion == "Nueva Carta Porte":
                 estado_origen = "Veracruz Llave"
                 pais_origen = "México"
                 calle_origen = "CARRETERA FEDERAL MÉXICO - VERACRUZ KM. 92.8"
-                
                 st.text_input("RFC Salida / Planta", value=rfc_origen, disabled=True)
                 st.text_input("Nombre / Empresa de Salida", value=nombre_origen, disabled=True)
                 st.text_input("CP Origen", value=cp_origen, disabled=True)
@@ -1198,36 +1279,33 @@ if accion == "Nueva Carta Porte":
                     st.text_input("Municipio Origen", value=municipio_origen, disabled=True)
                 with col_o2:
                     st.text_input("Estado Origen", value=estado_origen, disabled=True)
-                    st.text_input("País Origen", value=pais_origen, disabled=True)
-                st.text_input("Calle y Número de Salida", value=calle_origen, disabled=True)
+                    st.text_input("Pais Origen", value=pais_origen, disabled=True)
+                st.text_input("Calle y Numero de Salida", value=calle_origen, disabled=True)
             else:
                 rfc_origen = st.text_input("RFC Salida / Planta", placeholder="RFC de origen")
                 nombre_origen = st.text_input("Nombre / Empresa de Salida", placeholder="Ej. Proveedor o Bodega Alterna")
                 cp_origen = st.text_input("CP Origen", max_chars=5, placeholder="Ej. 91400")
                 info_o = consultar_cp_mexico(cp_origen)
-                
                 col_o1, col_o2 = st.columns(2)
                 with col_o1:
                     colonia_origen = st.text_input("Colonia Origen", value=info_o["colonia"], placeholder="Colonia")
                     municipio_origen = st.text_input("Municipio Origen", value=info_o["municipio"], placeholder="Municipio")
                 with col_o2:
                     estado_origen = st.text_input("Estado Origen", value=info_o["estado"], placeholder="Estado")
-                    pais_origen = st.text_input("País Origen", value=info_o["pais"])
-                    
-                calle_origen = st.text_input("Calle y Número de Salida", placeholder="Ej. Carretera Principal Km 2")
+                    pais_origen = st.text_input("Pais Origen", value=info_o["pais"])
+                calle_origen = st.text_input("Calle y Numero de Salida", placeholder="Ej. Carretera Principal Km 2")
 
             dir_origen_final = f"{calle_origen}, Col. {colonia_origen}, C.P. {cp_origen}, {municipio_origen}, {estado_origen}"
 
         with col_destino:
-            st.markdown("#### 🛬 DESTINO")
+            st.markdown("#### DESTINO")
             tipo_modo_destino = st.radio(
-                "Modalidad de Destino:", 
-                ["Cliente Específico (C.P. / Domicilio)", "Varios Clientes (Ruta General / Zona Libre)"], 
+                "Modalidad de Destino:",
+                ["Cliente Especifico (C.P. / Domicilio)", "Varios Clientes (Ruta General / Zona Libre)"],
                 index=1,
-                horizontal=False, 
+                horizontal=False,
                 key="radio_destino"
             )
-            
             col_f3, col_f4 = st.columns(2)
             with col_f3:
                 f_llegada_date = st.date_input("Fecha Estimada Llegada", value=ahora_mx.date())
@@ -1236,116 +1314,79 @@ if accion == "Nueva Carta Porte":
                     st.session_state.hora_llegada_input = "18:00"
                 hora_llegada_str = st.text_input("Hora Estimada Llegada (HH:MM)", key="hora_llegada_input")
 
-            if tipo_modo_destino == "Cliente Específico (C.P. / Domicilio)":
+            if tipo_modo_destino == "Cliente Especifico (C.P. / Domicilio)":
                 rfc_destino = st.text_input("RFC Llegada / Cliente (Opcional)", placeholder="RFC de destino")
                 nombre_destino = st.text_input("Nombre / Empresa de Llegada", placeholder="Ej. Cliente Destino")
-                
                 cp_destino = st.text_input("CP Destino", max_chars=5, placeholder="Ej. 54680")
                 info_d = consultar_cp_mexico(cp_destino)
-                
                 col_d1, col_d2 = st.columns(2)
                 with col_d1:
                     colonia_destino = st.text_input("Colonia Destino", value=info_d["colonia"], placeholder="Colonia")
                     municipio_destino = st.text_input("Municipio Destino", value=info_d["municipio"], placeholder="Municipio")
                 with col_d2:
                     estado_destino = st.text_input("Estado Destino", value=info_d["estado"], placeholder="Estado")
-                    pais_destino = st.text_input("País Destino", value=info_d["pais"])
-                    
-                calle_destino = st.text_input("Calle y Número de Llegada", placeholder="Ej. Av. Principal #10")
+                    pais_destino = st.text_input("Pais Destino", value=info_d["pais"])
+                calle_destino = st.text_input("Calle y Numero de Llegada", placeholder="Ej. Av. Principal #10")
                 dir_destino_final = f"{calle_destino}, Col. {colonia_destino}, C.P. {cp_destino}, {municipio_destino}, {estado_destino}"
             else:
                 rfc_destino = ""
                 nombre_destino = "Varios clientes"
                 col_m_lib1, col_m_lib2 = st.columns(2)
                 with col_m_lib1:
-                    zona_libre_destino = st.text_input(
-                        "Destinos / Zona de Reparto", 
-                        value=def_ruta, 
-                        key=f"ruta_zona_{nombre_chofer}", 
-                        placeholder="Ej. Banderilla, Xalapa, Las Vigas"
-                    )
+                    zona_libre_destino = st.text_input("Destinos / Zona de Reparto", value=def_ruta, key=f"ruta_zona_{nombre_chofer}", placeholder="Ej. Banderilla, Xalapa, Las Vigas")
                 with col_m_lib2:
-                    estado_libre_destino = st.text_input("Estado / Región", value="Veracruz", placeholder="Ej. Veracruz")
-                    
+                    estado_libre_destino = st.text_input("Estado / Region", value="Veracruz", placeholder="Ej. Veracruz")
                 dir_destino_final = f"{zona_libre_destino}, {estado_libre_destino}"
 
     with st.container(border=True):
-        st.subheader("6. 📦 Descripción y Claves de la Mercancía")
+        st.subheader("6. Descripcion y Claves de la Mercancia")
         if tipo_unidad == "Autotanque (Pipa)":
-            st.markdown("#### ⛽ Configuración para Pipa")
-            
             col_calc1, col_calc2 = st.columns(2)
             with col_calc1:
-                capacidad_total_num = st.number_input(
-                    "Capacidad Total de la Pipa (Litros)", 
-                    min_value=0.0, 
-                    value=def_capacidad_num, 
-                    step=100.0,
-                    key=f"cap_pipa_{nombre_chofer}"
-                )
+                capacidad_total_num = st.number_input("Capacidad Total de la Pipa (Litros)", min_value=0.0, value=def_capacidad_num, step=100.0, key=f"cap_pipa_{nombre_chofer}")
             with col_calc2:
                 porcentaje_llenado = st.number_input("Porcentaje de Llenado (%)", min_value=0.0, max_value=100.0, value=70.0, step=0.5)
-
             volumen_calculado_lts = capacidad_total_num * (porcentaje_llenado / 100.0)
             cantidad_texto = f"{volumen_calculado_lts:,.2f} Litros (Porcentaje: {porcentaje_llenado:.1f}%)"
-            st.info(f"📊 **Resultado Automático Pipa:** {cantidad_texto}")
-
+            st.info(f"Resultado Automatico Pipa: {cantidad_texto}")
             col_m1, col_m2 = st.columns(2)
             with col_m1:
                 st.text_input("Cantidad Calculada", value=cantidad_texto, disabled=True)
                 clave_unidad_sat = "LTR - Litros"
                 peso_texto = "N/A"
             with col_m2:
-                desc_mercancia = st.text_input("Descripción / Producto", value="Gas Licuado de Petróleo (Gas LP)")
+                desc_mercancia = st.text_input("Descripcion / Producto", value="Gas Licuado de Petróleo (Gas LP)")
                 clave_prod_sat = st.text_input("Clave Producto", value="15111510 (Gas LP)")
-
         else:
-            st.markdown("#### 🛢️ Configuración para Vehículo Repartidor (Cilindros)")
             col_cil1, col_cil2 = st.columns(2)
             with col_cil1:
-                cant_cil_20 = st.number_input(
-                    "Cantidad de Cilindros de 20 KG", 
-                    min_value=0, 
-                    value=def_cant_20, 
-                    step=1,
-                    key=f"cant_20_{nombre_chofer}"
-                )
+                cant_cil_20 = st.number_input("Cantidad de Cilindros de 20 KG", min_value=0, value=def_cant_20, step=1, key=f"cant_20_{nombre_chofer}")
             with col_cil2:
-                cant_cil_30 = st.number_input(
-                    "Cantidad de Cilindros de 30 KG", 
-                    min_value=0, 
-                    value=def_cant_30, 
-                    step=1,
-                    key=f"cant_30_{nombre_chofer}"
-                )
-
+                cant_cil_30 = st.number_input("Cantidad de Cilindros de 30 KG", min_value=0, value=def_cant_30, step=1, key=f"cant_30_{nombre_chofer}")
             total_piezas = cant_cil_20 + cant_cil_30
             peso_neto_gas = (cant_cil_20 * 20.0) + (cant_cil_30 * 30.0)
             cantidad_texto = f"{total_piezas} Piezas ({cant_cil_20} de 20kg, {cant_cil_30} de 30kg)"
-            st.info(f"📊 **Total Envases:** {cantidad_texto} | **Peso Neto de Gas:** {peso_neto_gas:,.2f} KG")
-
+            st.info(f"Total Envases: {cantidad_texto} | Peso Neto de Gas: {peso_neto_gas:,.2f} KG")
             col_m1, col_m2, col_m3 = st.columns(3)
             with col_m1:
                 st.text_input("Cantidad Calculada", value=cantidad_texto, disabled=True)
                 clave_unidad_sat = "H87 - Pieza"
             with col_m2:
-                desc_mercancia = st.text_input("Descripción / Producto", value="Gas Licuado de Petróleo (Gas LP en Cilindros)")
+                desc_mercancia = st.text_input("Descripcion / Producto", value="Gas Licuado de Petróleo (Gas LP en Cilindros)")
                 clave_prod_sat = st.text_input("Clave Producto", value="15111510 (Gas LP)")
             with col_m3:
                 peso_texto = f"{peso_neto_gas:,.2f} KG"
                 st.text_input("Peso Total Neto Gas", value=peso_texto, disabled=True)
 
     st.markdown("---")
-    
+
     if st.button("Generar y Registrar Carta Porte", key="btn_generar_carta", type="primary", use_container_width=True):
         if not nombre_chofer or not num_poliza or not desc_mercancia:
-            st.warning("⚠️ Por favor completa los datos obligatorios del chofer, póliza y mercancía.")
+            st.warning("Por favor completa los datos obligatorios del chofer, poliza y mercancia.")
         else:
             str_salida = f"{f_salida_date.strftime('%d/%m/%Y')} {hora_salida_str}"
             str_llegada = f"{f_llegada_date.strftime('%d/%m/%Y')} {hora_llegada_str}"
-            
             folio_generado = obtener_siguiente_folio_nube()
-
             datos_nueva_carta = {
                 "folio": folio_generado,
                 "nombre_emisor": nombre_emisor,
@@ -1379,53 +1420,43 @@ if accion == "Nueva Carta Porte":
                 "serie": def_serie,
                 "color": def_color
             }
-
-            exito = guardar_carta_en_nube(datos_nueva_carta)
-            if exito:
-                st.success(f"¡Carta Porte con Folio {folio_generado} generada con éxito en {empresa_activa}!")
-                st.balloons()
+            if guardar_carta_en_nube(datos_nueva_carta):
+                st.success(f"Carta Porte con Folio {folio_generado} generada con exito en {empresa_activa}.")
                 st.session_state.ultima_carta_generada = datos_nueva_carta
 
     if "ultima_carta_generada" in st.session_state:
         st.markdown("---")
         carta_actual = st.session_state.ultima_carta_generada
-        folio_txt = carta_actual.get('folio', '0000001')
-        chofer_txt = carta_actual.get('nombre_chofer', 'OPERADOR')
-        unidad_txt = carta_actual.get('eco_unidad', 'S/N')
-
-        st.subheader("📥 Descargar Documentos Generados")
-        st.info(f"✅ **Listo para descargar:** Folio **{folio_txt}** | Operador: **{chofer_txt}** (Unidad: {unidad_txt})")
-        
+        folio_txt = carta_actual.get("folio", "0000001")
+        chofer_txt = carta_actual.get("nombre_chofer", "OPERADOR")
+        unidad_txt = carta_actual.get("eco_unidad", "S/N")
+        st.subheader("Descargar Documentos Generados")
         eco_actual = str(unidad_txt).strip().upper()
         es_pipa_grande = empresa_activa == "NAUPAGAS" and eco_actual in ["PIPA GRANDE 1", "PIPA GRANDE 2", "PIPA GRANDE 3", "PIPA GRANDE 4"]
-
         if es_pipa_grande:
             col_dl1, col_dl2 = st.columns(2)
             with col_dl1:
-                pdf_bytes_preview = generar_pdf(carta_actual)
                 st.download_button(
-                    label=f"📄 Descargar Carta Porte #{folio_txt} - {chofer_txt}",
-                    data=pdf_bytes_preview,
+                    label=f"Descargar Carta Porte #{folio_txt} - {chofer_txt}",
+                    data=generar_pdf(carta_actual),
                     file_name=f"{empresa_activa}_Folio_{folio_txt}_{chofer_txt.replace(' ', '_')}.pdf",
                     mime="application/pdf",
                     key="dl_cp_grande",
                     use_container_width=True
                 )
             with col_dl2:
-                pdf_traslado_bytes = generar_hoja_traslado_pdf(carta_actual)
                 st.download_button(
-                    label=f"🚛 Descargar Hoja de Traslado #{folio_txt} - {chofer_txt}",
-                    data=pdf_traslado_bytes,
+                    label=f"Descargar Hoja de Traslado #{folio_txt} - {chofer_txt}",
+                    data=generar_hoja_traslado_pdf(carta_actual),
                     file_name=f"Hoja_Traslado_Folio_{folio_txt}_{chofer_txt.replace(' ', '_')}.pdf",
                     mime="application/pdf",
                     key="dl_traslado_grande",
                     use_container_width=True
                 )
         else:
-            pdf_bytes_preview = generar_pdf(carta_actual)
             st.download_button(
-                label=f"📄 Descargar Carta Porte #{folio_txt} - {chofer_txt}",
-                data=pdf_bytes_preview,
+                label=f"Descargar Carta Porte #{folio_txt} - {chofer_txt}",
+                data=generar_pdf(carta_actual),
                 file_name=f"{empresa_activa}_Folio_{folio_txt}_{chofer_txt.replace(' ', '_')}.pdf",
                 mime="application/pdf",
                 key="dl_cp_normal",
@@ -1433,13 +1464,12 @@ if accion == "Nueva Carta Porte":
             )
 
 elif accion == "Historial de Documentos":
-    st.title(f"📁 {empresa_activa} - Historial de Cartas Generadas")
+    st.title(f"{empresa_activa} - Historial de Cartas Generadas")
     st.write("Consulta, filtra por fechas o chofer, descarga y administra los registros.")
     st.markdown("---")
 
     historial_nube = cargar_historial_nube()
-    choferes_en_historial = sorted(list(set([c.get('nombre_chofer', '') for c in historial_nube if c.get('nombre_chofer')])))
-
+    choferes_en_historial = sorted(list(set([c.get("nombre_chofer", "") for c in historial_nube if c.get("nombre_chofer")])))
     col_f_1, col_f_2, col_f_3 = st.columns(3)
     with col_f_1:
         filtro_inicio = st.date_input("Filtrar desde la fecha:", value=None)
@@ -1453,8 +1483,8 @@ elif accion == "Historial de Documentos":
     else:
         cartas_filtradas = []
         for carta in historial_nube:
-            f_reg_str = carta.get('fecha_registro', '')
-            c_nombre = carta.get('nombre_chofer', '')
+            f_reg_str = carta.get("fecha_registro", "")
+            c_nombre = carta.get("nombre_chofer", "")
             try:
                 f_reg_date = datetime.strptime(f_reg_str.split()[0], "%d/%m/%Y").date()
                 incluir = True
@@ -1471,99 +1501,82 @@ elif accion == "Historial de Documentos":
                     cartas_filtradas.append(carta)
 
         if not cartas_filtradas:
-            st.warning("⚠️ No se encontraron cartas con los filtros seleccionados.")
+            st.warning("No se encontraron cartas con los filtros seleccionados.")
         else:
-            st.write(f"Mostrando **{len(cartas_filtradas)}** registro(s):")
-            
+            st.write(f"Mostrando {len(cartas_filtradas)} registro(s):")
             for idx, carta in enumerate(cartas_filtradas):
                 with st.container(border=True):
                     col_h1, col_h2, col_h3 = st.columns([3, 3, 2])
                     with col_h1:
-                        st.write(f"🔢 **Folio:** {carta.get('folio', 'N/A')}")
-                        st.write(f"⛽ **Unidad:** {carta.get('tipo_unidad', '')} ({carta.get('eco_unidad', '')})")
+                        st.write(f"Folio: {carta.get('folio', 'N/A')}")
+                        st.write(f"Unidad: {carta.get('tipo_unidad', '')} ({carta.get('eco_unidad', '')})")
                     with col_h2:
-                        st.write(f"👤 **Chofer:** {carta.get('nombre_chofer', '')}")
-                        destino_historial = carta.get('dir_destino', '') or carta.get('nombre_destino', 'S/D')
-                        st.markdown(
-                            f"🛣️ **Ruta:** {carta.get('nombre_origen', empresa_activa)} ➔ "
-                            f"<span style='display:inline-block; max-width:280px; word-break:break-word; vertical-align:top;'>{destino_historial}</span>", 
-                            unsafe_allow_html=True
-                        )
+                        st.write(f"Chofer: {carta.get('nombre_chofer', '')}")
+                        destino_historial = carta.get("dir_destino", "") or carta.get("nombre_destino", "S/D")
+                        st.write(f"Ruta: {carta.get('nombre_origen', empresa_activa)} -> {destino_historial}")
                     with col_h3:
-                        pdf_hist_bytes = generar_pdf(carta)
-                        
                         st.download_button(
-                            label="📄 Descargar PDF",
-                            data=pdf_hist_bytes,
+                            label="Descargar PDF",
+                            data=generar_pdf(carta),
                             file_name=f"{empresa_activa}_Folio_{carta.get('folio', '0000001')}.pdf",
                             mime="application/pdf",
                             key=f"dl_{empresa_activa}_{idx}",
                             use_container_width=True
                         )
-
-                        eco_h = str(carta.get('eco_unidad', '')).strip().upper()
+                        eco_h = str(carta.get("eco_unidad", "")).strip().upper()
                         if empresa_activa == "NAUPAGAS" and eco_h in ["PIPA GRANDE 1", "PIPA GRANDE 2", "PIPA GRANDE 3", "PIPA GRANDE 4"]:
-                            pdf_t_bytes = generar_hoja_traslado_pdf(carta)
                             st.download_button(
-                                label="🚛 Hoja de Traslado",
-                                data=pdf_t_bytes,
+                                label="Hoja de Traslado",
+                                data=generar_hoja_traslado_pdf(carta),
                                 file_name=f"Hoja_Traslado_Folio_{carta.get('folio', '0000001')}.pdf",
                                 mime="application/pdf",
                                 key=f"dl_traslado_{idx}",
                                 use_container_width=True
                             )
-                        
-                        with st.expander("🗑️ Eliminar este registro"):
-                            pass_borrar = st.text_input("Contraseña de autorización", type="password", key=f"pass_del_{carta.get('id') or idx}")
-                            if st.button("Confirmar Eliminación", key=f"btn_del_{carta.get('id') or idx}", type="primary"):
+                        with st.expander("Eliminar este registro"):
+                            pass_borrar = st.text_input("Contrasena de autorizacion", type="password", key=f"pass_del_{carta.get('id') or idx}")
+                            if st.button("Confirmar Eliminacion", key=f"btn_del_{carta.get('id') or idx}", type="primary"):
                                 if pass_borrar == PASSWORDS.get(empresa_activa):
-                                    id_a_borrar = carta.get('id')
-                                    folio_a_borrar = carta.get('folio')
-                                    
+                                    id_a_borrar = carta.get("id")
+                                    folio_a_borrar = carta.get("folio")
                                     eliminar_carta_nube(id_a_borrar)
-                                    
                                     st.session_state[f"historial_local_{empresa_activa.lower()}"] = [
-                                        c for c in st.session_state[f"historial_local_{empresa_activa.lower()}"] 
-                                        if c.get('id') != id_a_borrar and c.get('folio') != folio_a_borrar
+                                        c for c in st.session_state[f"historial_local_{empresa_activa.lower()}"]
+                                        if c.get("id") != id_a_borrar and c.get("folio") != folio_a_borrar
                                     ]
-                                    
                                     st.success("Carta eliminada correctamente.")
                                     st.rerun()
                                 else:
-                                    st.error("❌ Contraseña incorrecta.")
+                                    st.error("Contrasena incorrecta.")
 
-elif accion == "⚙️ Administrar Catálogo":
-    st.title(f"⚙️ {empresa_activa} - Administración de Choferes y Unidades")
-    st.write("Agrega, edita o elimina operadores del catálogo con total seguridad.")
+elif accion == "Administrar Catalogo":
+    st.title(f"{empresa_activa} - Administracion de Choferes y Unidades")
+    st.write("Agrega, edita o elimina operadores del catalogo con total seguridad.")
     st.markdown("---")
 
-    tab_nuevo, tab_editar = st.tabs(["➕ Agregar Nuevo Operador", "✏️ Modificar / Eliminar Operador Existente"])
+    tab_nuevo, tab_editar = st.tabs(["Agregar Nuevo Operador", "Modificar / Eliminar Operador Existente"])
 
     with tab_nuevo:
         st.subheader("Registrar Nuevo Chofer y Unidad")
-        st.markdown("#### 👤 1. Datos del Operador")
         c1, c2 = st.columns(2)
         with c1:
             n_nombre = st.text_input("Nombre Completo del Chofer", key="n_nombre_new")
             n_rfc = st.text_input("RFC del Chofer", key="n_rfc_new")
         with c2:
             n_tipo_lic = st.selectbox("Tipo de Licencia", ["Estatal", "Federal"], key="n_tipo_lic_new")
-            n_num_lic = st.text_input("Número de Licencia", key="n_num_lic_new")
+            n_num_lic = st.text_input("Numero de Licencia", key="n_num_lic_new")
 
-        st.markdown("---")
-        st.markdown("#### 🚚 2. Datos de la Unidad")
         n_tipo_unidad = st.selectbox("Tipo de Unidad SAT", ["Autotanque (Pipa)", "Vehículo Repartidor (Cilindrera)"], key="n_tipo_unidad_dyn")
-
         c3, c4 = st.columns(2)
         with c3:
             n_marca = st.text_input("Marca / Modelo de la Unidad", key="n_marca_new")
-            n_eco = st.text_input("Número Económico", placeholder="Ej. 13", key="n_eco_new")
+            n_eco = st.text_input("Numero Economico", placeholder="Ej. 13", key="n_eco_new")
         with c4:
             n_placas = st.text_input("Placas", placeholder="Ej. XU08753", key="n_placas_new")
 
         c_extra1, c_extra2 = st.columns(2)
         with c_extra1:
-            n_serie = st.text_input("Número de Serie / VIN", placeholder="Ej. S/N", key="n_serie_new")
+            n_serie = st.text_input("Numero de Serie / VIN", placeholder="Ej. S/N", key="n_serie_new")
         with c_extra2:
             n_color = st.text_input("Color de la Unidad", value="GRIS", key="n_color_new")
 
@@ -1582,24 +1595,19 @@ elif accion == "⚙️ Administrar Catálogo":
             n_cap_txt = f"{n_cant_20} de 20 kg y {n_cant_30} de 30 kg"
             n_cap_num = 0.0
 
-        st.markdown("---")
-        st.markdown("#### 🛡️ 3. Póliza y Ruta")
         c5, c6 = st.columns(2)
         with c5:
             n_aseg = st.text_input("Aseguradora", value="Qualitas", key="n_aseg_new")
-            n_pol = st.text_input("Número de Póliza", key="n_pol_new")
+            n_pol = st.text_input("Numero de Poliza", key="n_pol_new")
         with c6:
             n_ruta = st.text_input("Zonas de Reparto / Ruta", placeholder="", key="n_ruta_new")
 
-        st.markdown("---")
-        st.markdown("#### 🔐 Autorización de Seguridad")
-        pass_guardar_nuevo = st.text_input("Contraseña Maestra para Guardar", type="password", key="pass_save_new")
-
+        pass_guardar_nuevo = st.text_input("Contrasena Maestra para Guardar", type="password", key="pass_save_new")
         if st.button("Guardar Nuevo Operador", key="btn_guardar_nuevo_op", type="primary", use_container_width=True):
             if pass_guardar_nuevo != PASSWORDS.get(empresa_activa):
-                st.error("❌ Contraseña maestra incorrecta.")
+                st.error("Contrasena maestra incorrecta.")
             elif not n_nombre or not n_pol:
-                st.warning("⚠️ Por favor completa al menos el nombre del chofer y el número de póliza.")
+                st.warning("Por favor completa al menos el nombre del chofer y el numero de poliza.")
             else:
                 nuevo_registro = {
                     "nombre": n_nombre.strip().upper(),
@@ -1621,25 +1629,22 @@ elif accion == "⚙️ Administrar Catálogo":
                     "color": n_color.strip().upper()
                 }
                 if guardar_chofer_nube(nuevo_registro):
-                    st.success(f"¡Operador {n_nombre} agregado correctamente en {empresa_activa}!")
-                    st.balloons()
+                    st.success(f"Operador {n_nombre} agregado correctamente en {empresa_activa}.")
                     st.rerun()
 
     with tab_editar:
         st.subheader("Editar o Eliminar Operador Existente")
         if not CATALOGO_CHOFERES_ACTIVO:
-            st.info("No hay operadores en el catálogo.")
+            st.info("No hay operadores en el catalogo.")
         else:
             nombres_edit = [c["nombre"] for c in CATALOGO_CHOFERES_ACTIVO]
             sel_edit = st.selectbox("Seleccione al operador a modificar", options=nombres_edit, key="sel_op_edit_dyn")
             datos_sel = next((c for c in CATALOGO_CHOFERES_ACTIVO if c["nombre"] == sel_edit), None)
-
             if datos_sel:
                 tipo_actual_def = datos_sel.get("tipo_unidad_sat", "Autotanque (Pipa)")
                 if tipo_actual_def not in ["Autotanque (Pipa)", "Vehículo Repartidor (Cilindrera)"]:
                     tipo_actual_def = "Autotanque (Pipa)"
 
-                st.markdown("#### 👤 1. Datos del Operador")
                 ec1, ec2 = st.columns(2)
                 with ec1:
                     e_nombre = st.text_input("Nombre Completo", value=datos_sel.get("nombre", ""), key=f"e_nombre_{sel_edit}")
@@ -1647,30 +1652,26 @@ elif accion == "⚙️ Administrar Catálogo":
                 with ec2:
                     idx_lic = 0 if datos_sel.get("tipo", "Estatal") == "Estatal" else 1
                     e_tipo_lic = st.selectbox("Tipo Licencia", ["Estatal", "Federal"], index=idx_lic, key=f"e_tipo_lic_{sel_edit}")
-                    e_num_lic = st.text_input("Número Licencia", value=datos_sel.get("licencia", ""), key=f"e_num_lic_{sel_edit}")
+                    e_num_lic = st.text_input("Numero Licencia", value=datos_sel.get("licencia", ""), key=f"e_num_lic_{sel_edit}")
 
-                st.markdown("---")
-                st.markdown("#### 🚚 2. Datos de la Unidad")
                 idx_uni = 0 if tipo_actual_def == "Autotanque (Pipa)" else 1
                 e_tipo_unidad = st.selectbox("Tipo de Unidad SAT", ["Autotanque (Pipa)", "Vehículo Repartidor (Cilindrera)"], index=idx_uni, key=f"e_tipo_unidad_{sel_edit}")
 
                 ec3, ec4 = st.columns(2)
                 with ec3:
-                    e_eco = st.text_input("Número Económico", value=datos_sel.get("eco", ""), key=f"e_eco_{sel_edit}")
+                    e_eco = st.text_input("Numero Economico", value=datos_sel.get("eco", ""), key=f"e_eco_{sel_edit}")
                     e_marca = st.text_input("Marca / Modelo", value=datos_sel.get("marca", ""), key=f"e_marca_{sel_edit}")
                 with ec4:
                     e_placas = st.text_input("Placas", value=datos_sel.get("placas", ""), key=f"e_placas_{sel_edit}")
 
                 e_extra1, e_extra2 = st.columns(2)
                 with e_extra1:
-                    e_serie = st.text_input("Número de Serie / VIN", value=datos_sel.get("serie", "S/N"), key=f"e_serie_{sel_edit}")
+                    e_serie = st.text_input("Numero de Serie / VIN", value=datos_sel.get("serie", "S/N"), key=f"e_serie_{sel_edit}")
                 with e_extra2:
                     e_color = st.text_input("Color de la Unidad", value=datos_sel.get("color", "GRIS"), key=f"e_color_{sel_edit}")
 
                 if e_tipo_unidad == "Autotanque (Pipa)":
-                    val_litros_init = float(datos_sel.get("capacidad_num", 4000.0))
-                    if val_litros_init <= 0:
-                        val_litros_init = 4000.0
+                    val_litros_init = float(datos_sel.get("capacidad_num", 4000.0)) or 4000.0
                     e_litros = st.number_input("Capacidad Total (Litros)", min_value=0.0, value=val_litros_init, step=100.0, key=f"e_litros_{sel_edit}")
                     e_cap_txt = f"{e_litros:,.0f} Lts"
                     e_cap_num = float(e_litros)
@@ -1687,28 +1688,19 @@ elif accion == "⚙️ Administrar Catálogo":
                     e_cap_txt = f"{e_cant_20} de 20 kg y {e_cant_30} de 30 kg"
                     e_cap_num = 0.0
 
-                st.markdown("---")
-                st.markdown("#### 🛡️ 3. Póliza y Ruta")
                 ec5, ec6 = st.columns(2)
                 with ec5:
                     e_aseg = st.text_input("Aseguradora", value=datos_sel.get("aseguradora", "Qualitas"), key=f"e_aseg_{sel_edit}")
-                    e_pol = st.text_input("Número de Póliza", value=datos_sel.get("poliza", ""), key=f"e_pol_{sel_edit}")
+                    e_pol = st.text_input("Numero de Poliza", value=datos_sel.get("poliza", ""), key=f"e_pol_{sel_edit}")
                 with ec6:
                     e_ruta = st.text_input("Zonas de Reparto / Ruta", value=datos_sel.get("ruta", ""), key=f"e_ruta_{sel_edit}")
 
-                st.markdown("---")
-                st.markdown("#### 🔐 Autorización de Seguridad")
-                pass_modificar = st.text_input("Contraseña Maestra para Guardar Cambios / Eliminar", type="password", key=f"pass_mod_{sel_edit}")
-
-                if st.session_state.get("mensaje_exito_catalogo"):
-                    st.success(st.session_state["mensaje_exito_catalogo"])
-                    del st.session_state["mensaje_exito_catalogo"]
-
+                pass_modificar = st.text_input("Contrasena Maestra para Guardar Cambios / Eliminar", type="password", key=f"pass_mod_{sel_edit}")
                 col_btn_1, col_btn_2 = st.columns(2)
                 with col_btn_1:
                     if st.button("Actualizar Datos", key=f"btn_act_{sel_edit}", type="primary", use_container_width=True):
                         if pass_modificar != PASSWORDS.get(empresa_activa):
-                            st.error("❌ Contraseña maestra incorrecta.")
+                            st.error("Contrasena maestra incorrecta.")
                         else:
                             datos_actualizados = {
                                 "nombre": e_nombre.strip().upper(),
@@ -1730,15 +1722,14 @@ elif accion == "⚙️ Administrar Catálogo":
                                 "color": e_color.strip().upper()
                             }
                             if actualizar_chofer_nube(datos_sel.get("id"), datos_actualizados):
-                                st.session_state["mensaje_exito_catalogo"] = f"✅ ¡Los cambios para {e_nombre.strip().upper()} se han guardado con éxito en la nube!"
-                                st.toast("Cambios guardados correctamente", icon="✅")
+                                st.success(f"Cambios guardados para {e_nombre.strip().upper()}.")
                                 time_module.sleep(0.5)
                                 st.rerun()
                 with col_btn_2:
                     if st.button("Eliminar Operador", key=f"btn_del_{sel_edit}", type="secondary", use_container_width=True):
                         if pass_modificar != PASSWORDS.get(empresa_activa):
-                            st.error("❌ Contraseña maestra incorrecta.")
+                            st.error("Contrasena maestra incorrecta.")
                         else:
                             if eliminar_chofer_nube(datos_sel.get("id") if datos_sel.get("id") else datos_sel.get("nombre")):
-                                st.session_state["mensaje_exito_catalogo"] = f"🗑️ ¡Operador {sel_edit} eliminado correctamente!"
+                                st.success(f"Operador {sel_edit} eliminado.")
                                 st.rerun()
