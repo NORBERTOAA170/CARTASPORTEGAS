@@ -709,6 +709,13 @@ def safe_str(val):
     texto = str(val).replace("–", "-").replace("—", "-")
     return texto.encode("latin-1", "replace").decode("latin-1")
 
+def limpiar_segmento_archivo(valor, fallback="S_N"):
+    texto = " ".join(str(valor or "").strip().split())
+    for ch_bad in ["/", "\\", ":", "*", "?", '"', "<", ">", "|"]:
+        texto = texto.replace(ch_bad, "")
+    texto = texto.replace(" ", "_")
+    return texto or fallback
+
 def generar_qr_tempfile(contenido):
     if not QRCODE_DISPONIBLE:
         return None
@@ -1144,14 +1151,16 @@ if accion == "Nueva Carta Porte":
 
                     guardado_ok = True if modo_prueba_lote else guardar_carta_en_nube(carta_m)
                     if guardado_ok:
-                        nombre_limpio = nombre_ch.replace(" ", "_")
+                        folio_limpio = limpiar_segmento_archivo(folio_m, "0000001")
+                        placa_limpia = limpiar_segmento_archivo(ch.get("placas"), "S_P")
+                        nombre_limpio = limpiar_segmento_archivo(nombre_ch, "OPERADOR")
                         pdf_cp = generar_pdf(carta_m)
                         pdfs_lote.append(pdf_cp)
-                        archivos_lote.append((f"{empresa_activa}_Folio_{folio_m}_{nombre_limpio}.pdf", pdf_cp))
+                        archivos_lote.append((f"Folio_{folio_limpio}_{placa_limpia}_{nombre_limpio}.pdf", pdf_cp))
                         if es_pipa_grande:
                             pdf_tr = generar_hoja_traslado_pdf(carta_m)
                             pdfs_lote.append(pdf_tr)
-                            archivos_lote.append((f"Hoja_Traslado_Folio_{folio_m}_{nombre_limpio}.pdf", pdf_tr))
+                            archivos_lote.append((f"Hoja_Traslado_Folio_{folio_limpio}_{placa_limpia}_{nombre_limpio}.pdf", pdf_tr))
                         folios_ok.append(folio_m)
 
                 if pdfs_lote:
@@ -1475,8 +1484,10 @@ if accion == "Nueva Carta Porte":
     if "ultima_carta_generada" in st.session_state:
         st.markdown("---")
         carta_actual = st.session_state.ultima_carta_generada
-        folio_txt = carta_actual.get("folio", "0000001")
+        folio_txt = limpiar_segmento_archivo(carta_actual.get("folio"), "0000001")
         chofer_txt = carta_actual.get("nombre_chofer", "OPERADOR")
+        chofer_limpio = limpiar_segmento_archivo(chofer_txt, "OPERADOR")
+        placa_limpia = limpiar_segmento_archivo(carta_actual.get("placas"), "S_P")
         unidad_txt = carta_actual.get("eco_unidad", "S/N")
         st.subheader("Descargar Documentos Generados")
         eco_actual = str(unidad_txt).strip().upper()
@@ -1487,7 +1498,7 @@ if accion == "Nueva Carta Porte":
                 st.download_button(
                     label=f"Descargar Carta Porte #{folio_txt} - {chofer_txt}",
                     data=generar_pdf(carta_actual),
-                    file_name=f"{empresa_activa}_Folio_{folio_txt}_{chofer_txt.replace(' ', '_')}.pdf",
+                    file_name=f"Folio_{folio_txt}_{placa_limpia}_{chofer_limpio}.pdf",
                     mime="application/pdf",
                     key="dl_cp_grande",
                     use_container_width=True
@@ -1496,7 +1507,7 @@ if accion == "Nueva Carta Porte":
                 st.download_button(
                     label=f"Descargar Hoja de Traslado #{folio_txt} - {chofer_txt}",
                     data=generar_hoja_traslado_pdf(carta_actual),
-                    file_name=f"Hoja_Traslado_Folio_{folio_txt}_{chofer_txt.replace(' ', '_')}.pdf",
+                    file_name=f"Hoja_Traslado_Folio_{folio_txt}_{placa_limpia}_{chofer_limpio}.pdf",
                     mime="application/pdf",
                     key="dl_traslado_grande",
                     use_container_width=True
@@ -1505,7 +1516,7 @@ if accion == "Nueva Carta Porte":
             st.download_button(
                 label=f"Descargar Carta Porte #{folio_txt} - {chofer_txt}",
                 data=generar_pdf(carta_actual),
-                file_name=f"{empresa_activa}_Folio_{folio_txt}_{chofer_txt.replace(' ', '_')}.pdf",
+                file_name=f"Folio_{folio_txt}_{placa_limpia}_{chofer_limpio}.pdf",
                 mime="application/pdf",
                 key="dl_cp_normal",
                 use_container_width=True
@@ -1564,10 +1575,14 @@ elif accion == "Historial de Documentos":
                         destino_historial = carta.get("dir_destino", "") or carta.get("nombre_destino", "S/D")
                         st.write(f"Ruta: {carta.get('nombre_origen', empresa_activa)} -> {destino_historial}")
                     with col_h3:
+                        folio_h = limpiar_segmento_archivo(carta.get("folio"), "0000001")
+                        placa_h = limpiar_segmento_archivo(carta.get("placas"), "S_P")
+                        chofer_h = limpiar_segmento_archivo(carta.get("nombre_chofer"), "OPERADOR")
+
                         st.download_button(
                             label="Descargar PDF",
                             data=generar_pdf(carta),
-                            file_name=f"{empresa_activa}_Folio_{carta.get('folio', '0000001')}.pdf",
+                            file_name=f"Folio_{folio_h}_{placa_h}_{chofer_h}.pdf",
                             mime="application/pdf",
                             key=f"dl_{empresa_activa}_{idx}",
                             use_container_width=True
@@ -1577,7 +1592,7 @@ elif accion == "Historial de Documentos":
                             st.download_button(
                                 label="Hoja de Traslado",
                                 data=generar_hoja_traslado_pdf(carta),
-                                file_name=f"Hoja_Traslado_Folio_{carta.get('folio', '0000001')}.pdf",
+                                file_name=f"Hoja_Traslado_Folio_{folio_h}_{placa_h}_{chofer_h}.pdf",
                                 mime="application/pdf",
                                 key=f"dl_traslado_{idx}",
                                 use_container_width=True
