@@ -777,7 +777,14 @@ def generar_pdf(d):
         pdf.set_font("helvetica", "", 8)
         pdf.cell(95, 5, safe_str(f"Unidad: {d.get('tipo_unidad', '')} - Eco: {d.get('eco_unidad', '')}"), ln=0)
         pdf.cell(95, 5, safe_str(f"Placas: {d.get('placas', '')}"), ln=1)
-        pdf.cell(95, 5, safe_str(f"Marca/Modelo: {d.get('marca_modelo', '')} (Cap: {d.get('capacidad', '')})"), ln=0)
+
+        cap_pdf = str(d.get("capacidad", "") or "").strip()
+        es_cilindrera_pdf = "cilindrera" in str(d.get("tipo_unidad", "")).lower() or "kg" in cap_pdf.lower()
+        if cap_pdf and not es_cilindrera_pdf:
+            marca_line = f"Marca/Modelo: {d.get('marca_modelo', '')} (Cap: {cap_pdf})"
+        else:
+            marca_line = f"Marca/Modelo: {d.get('marca_modelo', '')}"
+        pdf.cell(95, 5, safe_str(marca_line), ln=0)
         pdf.cell(95, 5, safe_str(f"Aseguradora: {d.get('aseguradora', '')} | Póliza: {d.get('num_poliza', '')}"), ln=1)
         pdf.ln(3)
 
@@ -1083,8 +1090,13 @@ if accion == "Nueva Carta Porte":
 
                     if tipo_u == "Autotanque (Pipa)":
                         cap_num = float(ch.get("capacidad_num") or 0.0)
-                        pct_u = 70.0
-                        cant_txt = f"{cap_num * (pct_u / 100.0):,.2f} Litros (Porcentaje: {pct_u:.1f}%)"
+                        if es_pipa_grande:
+                            pct_u = 70.0
+                            volumen_lote = cap_num * (pct_u / 100.0)
+                        else:
+                            volumen_lote = 2800.0
+                            pct_u = (volumen_lote / cap_num * 100.0) if cap_num > 0 else 0.0
+                        cant_txt = f"{volumen_lote:,.2f} Litros (Porcentaje: {pct_u:.2f}%)"
                         unidad_sat, peso_txt, desc_m = "LTR - Litros", "N/A", "Gas Licuado de Petróleo (Gas LP)"
                     else:
                         c20, c30 = int(ch.get("cant_20") or 0), int(ch.get("cant_30") or 0)
@@ -1341,13 +1353,15 @@ if accion == "Nueva Carta Porte":
     with st.container(border=True):
         st.subheader("6. Descripcion y Claves de la Mercancia")
         if tipo_unidad == "Autotanque (Pipa)":
+            es_pipa_grande_ind = empresa_activa == "NAUPAGAS" and str(eco_unidad).strip().upper() in {"PIPA GRANDE 1", "PIPA GRANDE 2", "PIPA GRANDE 3", "PIPA GRANDE 4"}
+            pct_default_ind = 70.0 if es_pipa_grande_ind else ((2800.0 / def_capacidad_num * 100.0) if def_capacidad_num > 0 else 70.0)
             col_calc1, col_calc2 = st.columns(2)
             with col_calc1:
                 capacidad_total_num = st.number_input("Capacidad Total de la Pipa (Litros)", min_value=0.0, value=def_capacidad_num, step=100.0, key=f"cap_pipa_{nombre_chofer}")
             with col_calc2:
-                porcentaje_llenado = st.number_input("Porcentaje de Llenado (%)", min_value=0.0, max_value=100.0, value=70.0, step=0.5)
+                porcentaje_llenado = st.number_input("Porcentaje de Llenado (%)", min_value=0.0, max_value=100.0, value=round(pct_default_ind, 2), step=0.5, key=f"pct_pipa_{nombre_chofer}")
             volumen_calculado_lts = capacidad_total_num * (porcentaje_llenado / 100.0)
-            cantidad_texto = f"{volumen_calculado_lts:,.2f} Litros (Porcentaje: {porcentaje_llenado:.1f}%)"
+            cantidad_texto = f"{volumen_calculado_lts:,.2f} Litros (Porcentaje: {porcentaje_llenado:.2f}%)"
             st.info(f"Resultado Automatico Pipa: {cantidad_texto}")
             col_m1, col_m2 = st.columns(2)
             with col_m1:
