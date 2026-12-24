@@ -37,6 +37,93 @@ st.set_page_config(
     layout="wide"
 )
 
+if "modo_navideno" not in st.session_state:
+    st.session_state.modo_navideno = False
+
+def aplicar_modo_navideno(activo: bool):
+    if not activo:
+        return
+    st.markdown(
+        """
+        <style>
+            [data-testid="stSidebar"] {
+                border-right: 2px solid #8b1e24;
+                background-image: linear-gradient(180deg, #1b3b2b 0%, #111815 60%, #2b1114 100%);
+            }
+            [data-testid="stSidebar"] * {
+                color: #f6f4ef;
+            }
+            .block-container {
+                border-top: 4px solid #b8292f;
+            }
+            .stButton > button[kind="primary"],
+            .stDownloadButton > button {
+                background-color: #9e1b24;
+                color: #fffdf7;
+                border: 1px solid #d4af37;
+            }
+            .stButton > button[kind="primary"]:hover,
+            .stDownloadButton > button:hover {
+                background-color: #7d141b;
+                border-color: #f0d27a;
+            }
+            .gorrito-wrap {
+                position: relative;
+                width: 100%;
+                height: 24px;
+                margin-bottom: -10px;
+                pointer-events: none;
+            }
+            .gorrito-svg {
+                position: absolute;
+                top: 0;
+                left: 6px;
+                width: 38px;
+                height: 28px;
+            }
+            .navidad-snow {
+                position: fixed;
+                inset: 0;
+                pointer-events: none;
+                z-index: 9999;
+                overflow: hidden;
+            }
+            .navidad-snow span {
+                position: absolute;
+                top: -12px;
+                width: 5px;
+                height: 5px;
+                border-radius: 50%;
+                background: rgba(255, 255, 255, 0.65);
+                animation: caer-nieve 12s linear infinite;
+            }
+            .navidad-snow span:nth-child(odd) {
+                width: 4px;
+                height: 4px;
+                opacity: 0.45;
+            }
+            .navidad-snow span:nth-child(1) { left: 10%; animation-duration: 10s; }
+            .navidad-snow span:nth-child(2) { left: 26%; animation-duration: 13s; animation-delay: -3s; }
+            .navidad-snow span:nth-child(3) { left: 43%; animation-duration: 11s; animation-delay: -6s; }
+            .navidad-snow span:nth-child(4) { left: 62%; animation-duration: 14s; animation-delay: -2s; }
+            .navidad-snow span:nth-child(5) { left: 78%; animation-duration: 9s; animation-delay: -7s; }
+            .navidad-snow span:nth-child(6) { left: 91%; animation-duration: 12s; animation-delay: -4s; }
+            @keyframes caer-nieve {
+                to { transform: translateY(105vh); }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .navidad-snow { display: none; }
+            }
+        </style>
+        <div class="navidad-snow" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+aplicar_modo_navideno(st.session_state.modo_navideno)
+
 PASSWORDS = {
     "NAUPAGAS": "NAUPAGAS2026",
     "ECONOGAS": "ECONOGAS2026"
@@ -974,10 +1061,34 @@ def unir_pdfs_lote(lista_pdfs):
 
 logo_naupa_path = "logo.jpg" if os.path.exists("logo.jpg") else "logo.png"
 logo_econo_path = "logo_econogas.jpg" if os.path.exists("logo_econogas.jpg") else "logo_econogas.png"
+cheems_path = "cheems_navidad.jpg" if os.path.exists("cheems_navidad.jpg") else ("cheems_navidad.png" if os.path.exists("cheems_navidad.png") else None)
 
 with st.sidebar:
+    etiqueta_navidad = "Desactivar modo navideño" if st.session_state.modo_navideno else "Modo navideño"
+    if st.button(etiqueta_navidad, key="btn_modo_navideno", use_container_width=True):
+        st.session_state.modo_navideno = not st.session_state.modo_navideno
+        st.rerun()
+
+    if st.session_state.modo_navideno and cheems_path:
+        st.image(cheems_path, caption="Modo navideño activado", use_container_width=True)
+
+    st.markdown("---")
     st.markdown("### Seleccion de Empresa")
     st.caption("Cambie de entorno operativo:")
+
+    if st.session_state.modo_navideno:
+        st.markdown(
+            """
+            <div class="gorrito-wrap">
+                <svg class="gorrito-svg" viewBox="0 0 64 48" fill="none">
+                    <path d="M10 36C16 16 32 8 48 18L54 36H10Z" fill="#b8292f"/>
+                    <rect x="8" y="34" width="48" height="9" rx="4.5" fill="#f7f7f5"/>
+                    <circle cx="51" cy="18" r="5.5" fill="#f7f7f5"/>
+                </svg>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
     col_n1, col_n2 = st.columns([1.2, 3])
     with col_n1:
