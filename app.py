@@ -45,7 +45,13 @@ def _img_to_data_uri(path):
     if not path or not os.path.exists(path):
         return None
     ext = os.path.splitext(path)[1].lower().lstrip(".")
-    mime = "image/jpeg" if ext in ("jpg", "jpeg") else "image/png"
+    mime_map = {
+        "jpg": "image/jpeg",
+        "jpeg": "image/jpeg",
+        "png": "image/png",
+        "webp": "image/webp",
+    }
+    mime = mime_map.get(ext, "image/png")
     with open(path, "rb") as f:
         b64 = base64.b64encode(f.read()).decode("ascii")
     return f"data:{mime};base64,{b64}"
@@ -55,7 +61,8 @@ def aplicar_modo_navideno(activo: bool):
         return
 
     cheems_uri = (
-        _img_to_data_uri("cheems_gorro.png")
+        _img_to_data_uri("cheems_gorro.webp")
+        or _img_to_data_uri("cheems_gorro.png")
         or _img_to_data_uri("cheems_navidad.png")
         or _img_to_data_uri("cheems_navidad.jpg")
     )
@@ -64,8 +71,10 @@ def aplicar_modo_navideno(activo: bool):
     if cheems_uri:
         cheems_html = f"""
         <div class="navidad-cheems-box" aria-hidden="true">
-            <div class="navidad-globo">Feliz Navidad</div>
-            <img src="{cheems_uri}" alt="" />
+            <div class="navidad-globo">Feliz navidad amix</div>
+            <div class="navidad-cheems-peek">
+                <img src="{cheems_uri}" alt="" />
+            </div>
         </div>
         """
 
@@ -141,18 +150,13 @@ def aplicar_modo_navideno(activo: bool):
             .navidad-cheems-box {{
                 position: fixed;
                 right: 16px;
-                bottom: 12px;
+                bottom: 0;
                 z-index: 9999;
                 pointer-events: none;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
-                gap: 4px;
-            }}
-            .navidad-cheems-box img {{
-                height: 88px;
-                width: auto;
-                filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+                gap: 2px;
             }}
             .navidad-globo {{
                 background: #fffdf7;
@@ -165,8 +169,24 @@ def aplicar_modo_navideno(activo: bool):
                 white-space: nowrap;
                 box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
             }}
+            .navidad-cheems-peek {{
+                height: 78px;
+                overflow: hidden;
+                border-top-left-radius: 24px;
+                border-top-right-radius: 24px;
+                padding: 0 4px;
+                -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+                mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+            }}
+            .navidad-cheems-peek img {{
+                height: 94px;
+                width: auto;
+                transform: translateY(6px);
+                filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+            }}
             @media (max-width: 900px) {{
-                .navidad-cheems-box img {{ height: 68px; }}
+                .navidad-cheems-peek {{ height: 60px; }}
+                .navidad-cheems-peek img {{ height: 72px; }}
             }}
             @media (prefers-reduced-motion: reduce) {{
                 .navidad-snow {{ display: none; }}
@@ -1119,7 +1139,11 @@ def unir_pdfs_lote(lista_pdfs):
 
 logo_naupa_path = "logo.jpg" if os.path.exists("logo.jpg") else "logo.png"
 logo_econo_path = "logo_econogas.jpg" if os.path.exists("logo_econogas.jpg") else "logo_econogas.png"
-arbol_path = "arbol_navidad.jpg" if os.path.exists("arbol_navidad.jpg") else ("arbol_navidad.png" if os.path.exists("arbol_navidad.png") else None)
+arbol_path = (
+    "arbol_navidad.png"
+    if os.path.exists("arbol_navidad.png")
+    else ("arbol_navidad.jpg" if os.path.exists("arbol_navidad.jpg") else None)
+)
 
 with st.sidebar:
     etiqueta_navidad = "Desactivar modo navideño" if st.session_state.modo_navideno else "Modo navideño"
