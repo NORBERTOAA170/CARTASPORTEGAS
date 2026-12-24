@@ -56,75 +56,128 @@ def _img_to_data_uri(path):
         b64 = base64.b64encode(f.read()).decode("ascii")
     return f"data:{mime};base64,{b64}"
 
-def aplicar_modo_navideno(activo: bool):
-    if not activo:
-        return
-
-    cheems_uri = (
+def obtener_cheems_uri():
+    return (
         _img_to_data_uri("cheems_gorro.webp")
         or _img_to_data_uri("cheems_gorro.png")
         or _img_to_data_uri("cheems_navidad.png")
         or _img_to_data_uri("cheems_navidad.jpg")
     )
 
-    cheems_html = ""
-    if cheems_uri:
-        cheems_html = f"""
-        <div class="navidad-cheems-box" aria-hidden="true">
-            <div class="navidad-globo">Feliz navidad amix</div>
-            <div class="navidad-cheems-peek">
-                <img src="{cheems_uri}" alt="" />
-            </div>
-        </div>
-        """
-
+def render_cheems_masivas_header():
+    if not st.session_state.modo_navideno:
+        return
+    cheems_uri = obtener_cheems_uri()
+    if not cheems_uri:
+        return
     st.markdown(
         f"""
         <style>
-            [data-testid="stSidebar"] {{
+            .navidad-cheems-masivas-row {{
+                display: flex;
+                justify-content: flex-end;
+                align-items: flex-end;
+                margin-top: -12px;
+                margin-bottom: -18px;
+                padding-right: 6px;
+                pointer-events: none;
+            }}
+            .navidad-cheems-masivas-box {{
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }}
+            .navidad-globo-masivas {{
+                background: #fffdf7;
+                color: #1b3b2b;
+                border: 2px solid #9e1b24;
+                border-radius: 12px 12px 2px 12px;
+                padding: 4px 10px;
+                font-size: 12px;
+                font-weight: 700;
+                white-space: nowrap;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+            }}
+            .navidad-cheems-peek-top {{
+                height: 68px;
+                width: 78px;
+                overflow: hidden;
+                border-radius: 18px 18px 6px 6px;
+                background: rgba(255, 255, 255, 0.04);
+                border: 1px solid rgba(212, 175, 55, 0.35);
+            }}
+            .navidad-cheems-peek-top img {{
+                height: 78px;
+                width: 100%;
+                object-fit: cover;
+                object-position: top center;
+                display: block;
+                filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+            }}
+        </style>
+        <div class="navidad-cheems-masivas-row" aria-hidden="true">
+            <div class="navidad-cheems-masivas-box">
+                <div class="navidad-globo-masivas">Feliz navidad amix</div>
+                <div class="navidad-cheems-peek-top">
+                    <img src="{cheems_uri}" alt="" />
+                </div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+def aplicar_modo_navideno(activo: bool):
+    if not activo:
+        return
+
+    st.markdown(
+        """
+        <style>
+            [data-testid="stSidebar"] {
                 border-right: 2px solid #8b1e24;
                 background-image: linear-gradient(180deg, #1b3b2b 0%, #111815 60%, #2b1114 100%);
-            }}
-            [data-testid="stSidebar"] * {{
+            }
+            [data-testid="stSidebar"] * {
                 color: #f6f4ef;
-            }}
-            .block-container {{
+            }
+            .block-container {
                 border-top: 4px solid #b8292f;
-                padding-bottom: 6.5rem;
-            }}
+                padding-bottom: 4rem;
+            }
             .stButton > button[kind="primary"],
-            .stDownloadButton > button {{
+            .stDownloadButton > button {
                 background-color: #9e1b24;
                 color: #fffdf7;
                 border: 1px solid #d4af37;
-            }}
+            }
             .stButton > button[kind="primary"]:hover,
-            .stDownloadButton > button:hover {{
+            .stDownloadButton > button:hover {
                 background-color: #7d141b;
                 border-color: #f0d27a;
-            }}
-            .gorrito-wrap {{
+            }
+            .gorrito-wrap {
                 position: relative;
                 width: 100%;
                 height: 24px;
                 margin-bottom: -10px;
                 pointer-events: none;
-            }}
-            .gorrito-svg {{
+            }
+            .gorrito-svg {
                 position: absolute;
                 top: 0;
                 left: 6px;
                 width: 38px;
                 height: 28px;
-            }}
-            .navidad-snow {{
+            }
+            .navidad-snow {
                 position: fixed;
                 inset: 0;
                 pointer-events: none;
                 z-index: 9998;
                 overflow: hidden;
-            }}
-            .navidad-snow span {{
+            }
+            .navidad-snow span {
                 position: absolute;
                 top: -12px;
                 width: 5px;
@@ -132,70 +185,35 @@ def aplicar_modo_navideno(activo: bool):
                 border-radius: 50%;
                 background: rgba(255, 255, 255, 0.65);
                 animation: caer-nieve 12s linear infinite;
-            }}
-            .navidad-snow span:nth-child(odd) {{
+            }
+            .navidad-snow span:nth-child(odd) {
                 width: 4px;
                 height: 4px;
                 opacity: 0.45;
-            }}
-            .navidad-snow span:nth-child(1) {{ left: 10%; animation-duration: 10s; }}
-            .navidad-snow span:nth-child(2) {{ left: 26%; animation-duration: 13s; animation-delay: -3s; }}
-            .navidad-snow span:nth-child(3) {{ left: 43%; animation-duration: 11s; animation-delay: -6s; }}
-            .navidad-snow span:nth-child(4) {{ left: 62%; animation-duration: 14s; animation-delay: -2s; }}
-            .navidad-snow span:nth-child(5) {{ left: 78%; animation-duration: 9s; animation-delay: -7s; }}
-            .navidad-snow span:nth-child(6) {{ left: 91%; animation-duration: 12s; animation-delay: -4s; }}
-            @keyframes caer-nieve {{
-                to {{ transform: translateY(105vh); }}
-            }}
-            .navidad-cheems-box {{
-                position: fixed;
-                right: 16px;
-                bottom: 0;
-                z-index: 9999;
-                pointer-events: none;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                gap: 2px;
-            }}
-            .navidad-globo {{
-                background: #fffdf7;
-                color: #1b3b2b;
-                border: 2px solid #9e1b24;
-                border-radius: 10px;
-                padding: 2px 8px;
-                font-size: 11px;
-                font-weight: 700;
-                white-space: nowrap;
-                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
-            }}
-            .navidad-cheems-peek {{
-                height: 78px;
-                overflow: hidden;
-                border-top-left-radius: 24px;
-                border-top-right-radius: 24px;
-                padding: 0 4px;
-                -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
-                mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
-            }}
-            .navidad-cheems-peek img {{
-                height: 94px;
-                width: auto;
-                transform: translateY(6px);
-                filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
-            }}
-            @media (max-width: 900px) {{
-                .navidad-cheems-peek {{ height: 60px; }}
-                .navidad-cheems-peek img {{ height: 72px; }}
-            }}
-            @media (prefers-reduced-motion: reduce) {{
-                .navidad-snow {{ display: none; }}
-            }}
+            }
+            .navidad-snow span:nth-child(1) { left: 10%; animation-duration: 10s; }
+            .navidad-snow span:nth-child(2) { left: 26%; animation-duration: 13s; animation-delay: -3s; }
+            .navidad-snow span:nth-child(3) { left: 43%; animation-duration: 11s; animation-delay: -6s; }
+            .navidad-snow span:nth-child(4) { left: 62%; animation-duration: 14s; animation-delay: -2s; }
+            .navidad-snow span:nth-child(5) { left: 78%; animation-duration: 9s; animation-delay: -7s; }
+            .navidad-snow span:nth-child(6) { left: 91%; animation-duration: 12s; animation-delay: -4s; }
+            @keyframes caer-nieve {
+                to { transform: translateY(105vh); }
+            }
+            .arbol-sidebar-wrap img {
+                width: 100% !important;
+                max-height: 220px;
+                object-fit: contain;
+                border-radius: 12px;
+                filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35));
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .navidad-snow { display: none; }
+            }
         </style>
         <div class="navidad-snow" aria-hidden="true">
             <span></span><span></span><span></span><span></span><span></span><span></span>
         </div>
-        {cheems_html}
         """,
         unsafe_allow_html=True,
     )
@@ -1207,9 +1225,9 @@ with st.sidebar:
 
     if st.session_state.modo_navideno and arbol_path:
         st.markdown("---")
-        _, col_arb, _ = st.columns([1, 2, 1])
-        with col_arb:
-            st.image(arbol_path, width=96)
+        st.markdown('<div class="arbol-sidebar-wrap">', unsafe_allow_html=True)
+        st.image(arbol_path, use_container_width=True)
+        st.markdown("</div>", unsafe_allow_html=True)
 
 if not st.session_state[auth_key]:
     col1, col2, col3 = st.columns([1, 1.5, 1])
@@ -1236,6 +1254,8 @@ CATALOGO_CHOFERES_ACTIVO = cargar_catalogo_nube()
 if accion == "Nueva Carta Porte":
     st.title(f"{empresa_activa} - Generador de Carta Porte")
     st.write("Complete los campos oficiales requeridos para el transito seguro de la unidad.")
+
+    render_cheems_masivas_header()
 
     with st.expander("Generar Cartas Porte Masivas", expanded=False):
         opciones_masivas = {}
