@@ -74,12 +74,14 @@ def render_cheems_masivas_header():
         f"""
         <style>
             .navidad-cheems-masivas-row {{
+                position: relative;
                 display: flex;
                 justify-content: flex-end;
                 align-items: flex-end;
-                margin-top: -12px;
-                margin-bottom: -18px;
-                padding-right: 6px;
+                margin-top: -18px;
+                margin-bottom: -36px;
+                padding-right: 18px;
+                z-index: 5;
                 pointer-events: none;
             }}
             .navidad-cheems-masivas-box {{
@@ -99,20 +101,16 @@ def render_cheems_masivas_header():
                 box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
             }}
             .navidad-cheems-peek-top {{
-                height: 68px;
-                width: 78px;
-                overflow: hidden;
-                border-radius: 18px 18px 6px 6px;
-                background: rgba(255, 255, 255, 0.04);
-                border: 1px solid rgba(212, 175, 55, 0.35);
+                overflow: visible;
+                line-height: 0;
             }}
             .navidad-cheems-peek-top img {{
-                height: 78px;
-                width: 100%;
-                object-fit: cover;
-                object-position: top center;
+                width: 92px;
+                height: auto;
+                max-height: 96px;
+                object-fit: contain;
                 display: block;
-                filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+                filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.38));
             }}
         </style>
         <div class="navidad-cheems-masivas-row" aria-hidden="true">
