@@ -47,14 +47,31 @@ PIPAS_GRANDES_TRASLADO = {
     "PIPA GRANDE 2",
     "PIPA GRANDE 3",
     "PIPA GRANDE 4",
+    "001",
+    "004",
+    "005",
+    "AT20",
 }
 
-def requiere_vin_y_color(empresa: str, tipo_unidad_sat: str, eco: str) -> bool:
+PLACAS_PIPAS_GRANDES_TRASLADO = {
+    "XF4354B",
+    "XV0965A",
+    "XX2879A",
+    "18AF4Y",
+}
+
+def es_pipa_grande_naupa(empresa: str, eco: str = "", placas: str = "") -> bool:
+    if empresa != "NAUPAGAS":
+        return False
     eco_norm = str(eco or "").strip().upper()
+    pla_norm = str(placas or "").strip().upper()
+    return (eco_norm in PIPAS_GRANDES_TRASLADO) or (pla_norm in PLACAS_PIPAS_GRANDES_TRASLADO)
+
+def requiere_vin_y_color(empresa: str, tipo_unidad_sat: str, eco: str, placas: str = "") -> bool:
     return (
         empresa == "NAUPAGAS"
         and tipo_unidad_sat == "Autotanque (Pipa)"
-        and eco_norm in PIPAS_GRANDES_TRASLADO
+        and es_pipa_grande_naupa(empresa, eco, placas)
     )
 
 SUPABASE_URL = "https://qikmlgbnwbdmuqziemia.supabase.co"
@@ -80,7 +97,7 @@ DEFAULT_CATALOGO_NAUPA = [
         "licencia": "LFD00008878",
         "tipo_unidad_sat": "Autotanque (Pipa)",
         "marca": "STERLING",
-        "eco": "PIPA GRANDE 1",
+        "eco": "001",
         "capacidad_txt": "12,900 Lts",
         "capacidad_num": 12900.0,
         "cant_20": 0,
@@ -100,7 +117,7 @@ DEFAULT_CATALOGO_NAUPA = [
         "licencia": "UB003RH9Z",
         "tipo_unidad_sat": "Autotanque (Pipa)",
         "marca": "CHRYSLER",
-        "eco": "PIPA GRANDE 2",
+        "eco": "005",
         "capacidad_txt": "12,900 Lts",
         "capacidad_num": 12900.0,
         "cant_20": 0,
@@ -120,7 +137,7 @@ DEFAULT_CATALOGO_NAUPA = [
         "licencia": "MT123507",
         "tipo_unidad_sat": "Autotanque (Pipa)",
         "marca": "FREIGHTLINER M2 106 35K",
-        "eco": "PIPA GRANDE 3",
+        "eco": "AT20",
         "capacidad_txt": "13,900 Lts",
         "capacidad_num": 13900.0,
         "cant_20": 0,
@@ -140,7 +157,7 @@ DEFAULT_CATALOGO_NAUPA = [
         "licencia": "LFD00008878",
         "tipo_unidad_sat": "Autotanque (Pipa)",
         "marca": "FREIGHTLINER M2 106 35K",
-        "eco": "PIPA GRANDE 4",
+        "eco": "004",
         "capacidad_txt": "24,000 Lts",
         "capacidad_num": 24000.0,
         "cant_20": 0,
@@ -497,6 +514,48 @@ DEFAULT_CATALOGO_ECONO = [
     }
 ]
 
+CHOFERES_MANTENIDOS_NAUPA = [
+    {"id": 1, "nombre": "ALFONSO GONZALEZ ORTIZ", "tipo": "Federal", "rfc": "GOOA900609TC5", "licencia": "LFD00008878", "ruta": ""},
+    {"id": 2, "nombre": "MARTIN GONZALEZ LEON", "tipo": "Estatal", "rfc": "GOLM751110157", "licencia": "UB003RH9Z", "ruta": ""},
+    {"id": 3, "nombre": "MARCO ANTONIO ALVARADO DURAN", "tipo": "Estatal", "rfc": "AADM6906159J4", "licencia": "MT123507", "ruta": ""},
+    {"id": 4, "nombre": "ALFONSO GONZALEZ ORTIZ (24,000 LTS)", "tipo": "Federal", "rfc": "GOOA900609TC5", "licencia": "LFD00008878", "ruta": ""},
+    {"id": 5, "nombre": "RODRIGO LOPEZ ALCANTARA (NUEVA)", "tipo": "Estatal", "rfc": "LOAR9112225J2", "licencia": "UB0CKN1S4", "ruta": ""},
+    {"id": 6, "nombre": "RODRIGO LOPEZ ALCANTARA", "tipo": "Estatal", "rfc": "LOAR9112225J2", "licencia": "UB0CKN1S4", "ruta": "Perote, Jalacingo, Orilla del Monte y San Juan"},
+    {"id": 7, "nombre": "HERACLIO ARMANDO MACHUCA SILVA", "tipo": "Estatal", "rfc": "MASH580804", "licencia": "UB003R85C", "ruta": "Perote, Alchichica, Sierra de Agua, Molinos, Tenextepec, Magueyitos, Los Antos"},
+    {"id": 8, "nombre": "CARLOS GONZALEZ ORTIZ", "tipo": "Estatal", "rfc": "GOOC820603QN0", "licencia": "UB0N3KX2K", "ruta": "Perote, Libertad, Madero, Villa Aldama y Tenextepec"},
+    {"id": 9, "nombre": "PORFIRIO HERNANDEZ CAMPUZANO", "tipo": "Estatal", "rfc": "HECP8606053H1", "licencia": "UBOCKQOY4", "ruta": "Perote, Sierra de agua, Madero, Tenextepec y alrededores"},
+    {"id": 10, "nombre": "DAVID EUGENIO ROMERO", "tipo": "Estatal", "rfc": "EURD970221PQ0", "licencia": "UB0N3KQAQ", "ruta": "Perote, Las Vigas, La Joya, Banderilla, San Miguel, El Fresno, Xalapa, Alchichica"},
+    {"id": 11, "nombre": "JOSE EUGENIO ROMERO", "tipo": "Estatal", "rfc": "EURJ040215KN5", "licencia": "UBOCKUCUH", "ruta": "Totalco, Alchichica, Sarabia, Tepeyahualco, Perote"},
+    {"id": 12, "nombre": "JUAN ADRIAN MOTA MARTINEZ", "tipo": "Estatal", "rfc": "MOMJ961029UJ0", "licencia": "UB0N3KZ7D", "ruta": "Perote, Madero, Molinos"},
+    {"id": 13, "nombre": "JOSÉ CALIXTO ISAEL MACHUCA ORTEGA", "tipo": "Estatal", "rfc": "MAOC681114US7", "licencia": "UB0N3LEMC", "ruta": "La joya, Las vigas, Cruz blanca, El cajete"},
+    {"id": 14, "nombre": "SAUL UBIRACI GALLARDO", "tipo": "Estatal", "rfc": "GAHS570419GB2", "licencia": "UB0N3L5GY", "ruta": "Guadalupe Victoria y alrededores"},
+    {"id": 15, "nombre": "ROSENDO SESENA HERNANDEZ", "tipo": "Estatal", "rfc": "SEHR690624115", "licencia": "UBOCKMSYG", "ruta": "Totalco y Alchichica"},
+    {"id": 16, "nombre": "JOSE ARMANDO HERNANDEZ MIRANDA", "tipo": "Estatal", "rfc": "HEMA970620NI4", "licencia": "UB0N3BE6L", "ruta": "Altotonga y alrededores"},
+    {"id": 17, "nombre": "JORGE ALFONSO SERRANO CORTINA (SAN MIGUEL)", "tipo": "Estatal", "rfc": "SECJ9201067D4", "licencia": "UA033PVAN", "ruta": "San Miguel, Tlacolula, El fresno"},
+    {"id": 18, "nombre": "JUAN MANUEL GOMEZ ROMANO", "tipo": "Estatal", "rfc": "GORJ770118QN3", "licencia": "UB0CKLQFG", "ruta": "Altotonga y sus alrededores, Veracruz"},
+]
+
+UNIDADES_INICIALES_NAUPA = [
+    {"id": 101, "categoria": "Pipa grande", "tipo_unidad_sat": "Autotanque (Pipa)", "eco": "005", "placas": "XV0965A", "marca": "CHRYSLER", "capacidad_txt": "12,900 Lts", "capacidad_num": 12900.0, "cant_20": 0, "cant_30": 0, "aseguradora": "Qualitas", "poliza": "7150014122", "serie": "3ALACYCS7ABAS4691", "color": "GRIS", "chofer_asignado": "MARTIN GONZALEZ LEON"},
+    {"id": 102, "categoria": "Pipa grande", "tipo_unidad_sat": "Autotanque (Pipa)", "eco": "AT20", "placas": "XX2879A", "marca": "FREIGHTLINER M2 106 35K", "capacidad_txt": "13,900 Lts", "capacidad_num": 13900.0, "cant_20": 0, "cant_30": 0, "aseguradora": "Qualitas", "poliza": "7150014122", "serie": "3ALACYCS6CDBS9001", "color": "GRIS", "chofer_asignado": "MARCO ANTONIO ALVARADO DURAN"},
+    {"id": 103, "categoria": "Pipa grande", "tipo_unidad_sat": "Autotanque (Pipa)", "eco": "004", "placas": "18AF4Y", "marca": "FREIGHTLINER M2 106 35K", "capacidad_txt": "24,000 Lts", "capacidad_num": 24000.0, "cant_20": 0, "cant_30": 0, "aseguradora": "Qualitas", "poliza": "7150014491", "serie": "3ALFCYCS6CDBF8855", "color": "GRIS", "chofer_asignado": "ALFONSO GONZALEZ ORTIZ (24,000 LTS)"},
+    {"id": 104, "categoria": "Pipa grande", "tipo_unidad_sat": "Autotanque (Pipa)", "eco": "001", "placas": "XF4354B", "marca": "STERLING", "capacidad_txt": "12,900 Lts", "capacidad_num": 12900.0, "cant_20": 0, "cant_30": 0, "aseguradora": "Qualitas", "poliza": "7150015853", "serie": "2FZACHCS46AV28597", "color": "GRIS", "chofer_asignado": "ALFONSO GONZALEZ ORTIZ"},
+    {"id": 105, "categoria": "Pipa", "tipo_unidad_sat": "Autotanque (Pipa)", "eco": "23", "placas": "YB8730B", "marca": "CHRYSLER RAM 4000", "capacidad_txt": "4,000 Lts", "capacidad_num": 4000.0, "cant_20": 0, "cant_30": 0, "aseguradora": "Qualitas", "poliza": "7150013987", "serie": "S/N", "color": "BLANCO", "chofer_asignado": "Sin asignar"},
+    {"id": 106, "categoria": "Pipa", "tipo_unidad_sat": "Autotanque (Pipa)", "eco": "8", "placas": "XT4418B", "marca": "CHEVROLET SILVERADO", "capacidad_txt": "4,500 Lts", "capacidad_num": 4500.0, "cant_20": 0, "cant_30": 0, "aseguradora": "Qualitas", "poliza": "7150015633", "serie": "S/N", "color": "BLANCO", "chofer_asignado": "Sin asignar"},
+    {"id": 107, "categoria": "Pipa", "tipo_unidad_sat": "Autotanque (Pipa)", "eco": "5", "placas": "XF4338B", "marca": "CHRYSLER RAM 4000", "capacidad_txt": "4,000 Lts", "capacidad_num": 4000.0, "cant_20": 0, "cant_30": 0, "aseguradora": "Qualitas", "poliza": "7150013784", "serie": "S/N", "color": "BLANCO", "chofer_asignado": "Sin asignar"},
+    {"id": 108, "categoria": "Pipa", "tipo_unidad_sat": "Autotanque (Pipa)", "eco": "10", "placas": "XX9342A", "marca": "CS FORD F-350 CHASIS CABINA", "capacidad_txt": "4,000 Lts", "capacidad_num": 4000.0, "cant_20": 0, "cant_30": 0, "aseguradora": "Qualitas", "poliza": "7150014152", "serie": "S/N", "color": "BLANCO", "chofer_asignado": "Sin asignar"},
+    {"id": 109, "categoria": "Pipa", "tipo_unidad_sat": "Autotanque (Pipa)", "eco": "3", "placas": "XP3908B", "marca": "CHRYSLER RAM 4000", "capacidad_txt": "4,000 Lts", "capacidad_num": 4000.0, "cant_20": 0, "cant_30": 0, "aseguradora": "Qualitas", "poliza": "7150015604", "serie": "S/N", "color": "BLANCO", "chofer_asignado": "Sin asignar"},
+    {"id": 110, "categoria": "Pipa", "tipo_unidad_sat": "Autotanque (Pipa)", "eco": "S/N", "placas": "XU91794", "marca": "CS FORD F-500 CHASIS CABINA", "capacidad_txt": "4,000 Lts", "capacidad_num": 4000.0, "cant_20": 0, "cant_30": 0, "aseguradora": "Qualitas", "poliza": "7150015083", "serie": "S/N", "color": "BLANCO", "chofer_asignado": "Sin asignar"},
+    {"id": 111, "categoria": "Pipa", "tipo_unidad_sat": "Autotanque (Pipa)", "eco": "7", "placas": "YB8729B", "marca": "CHRYSLER RAM 4000", "capacidad_txt": "4,000 Lts", "capacidad_num": 4000.0, "cant_20": 0, "cant_30": 0, "aseguradora": "Qualitas", "poliza": "7150015855", "serie": "S/N", "color": "BLANCO", "chofer_asignado": "Sin asignar"},
+    {"id": 112, "categoria": "Pipa", "tipo_unidad_sat": "Autotanque (Pipa)", "eco": "PIPA 30", "placas": "HF7916B", "marca": "CHEVROLET", "capacidad_txt": "4,000 Lts", "capacidad_num": 4000.0, "cant_20": 0, "cant_30": 0, "aseguradora": "Qualitas", "poliza": "7150015000", "serie": "S/N", "color": "BLANCO", "chofer_asignado": "JUAN MANUEL GOMEZ ROMANO"},
+    {"id": 113, "categoria": "Cilindrera", "tipo_unidad_sat": "Vehículo Repartidor (Cilindrera)", "eco": "CILINDRERA 7", "placas": "XP4212B", "marca": "TOYOTA HILUX", "capacidad_txt": "19 de 20 kg y 9 de 30 kg", "capacidad_num": 0.0, "cant_20": 19, "cant_30": 9, "aseguradora": "GNP SEGUROS", "poliza": "TFSM0003070351", "serie": "S/N", "color": "BLANCO", "chofer_asignado": "JUAN ADRIAN MOTA MARTINEZ"},
+    {"id": 114, "categoria": "Cilindrera", "tipo_unidad_sat": "Vehículo Repartidor (Cilindrera)", "eco": "CILINDRERA 17", "placas": "XP4211B", "marca": "TOYOTA HILUX", "capacidad_txt": "13 de 20 kg y 9 de 30 kg", "capacidad_num": 0.0, "cant_20": 13, "cant_30": 9, "aseguradora": "GNP SEGUROS", "poliza": "TFSM000307346", "serie": "S/N", "color": "BLANCO", "chofer_asignado": "JOSÉ CALIXTO ISAEL MACHUCA ORTEGA"},
+    {"id": 115, "categoria": "Cilindrera", "tipo_unidad_sat": "Vehículo Repartidor (Cilindrera)", "eco": "CILINDRERA 3", "placas": "XX2756A", "marca": "TOYOTA HILUX", "capacidad_txt": "17 de 20 kg y 4 de 30 kg", "capacidad_num": 0.0, "cant_20": 17, "cant_30": 4, "aseguradora": "AXA", "poliza": "YBJ006730000", "serie": "S/N", "color": "BLANCO", "chofer_asignado": "SAUL UBIRACI GALLARDO"},
+    {"id": 116, "categoria": "Cilindrera", "tipo_unidad_sat": "Vehículo Repartidor (Cilindrera)", "eco": "CILINDRERA 6", "placas": "XX2755A", "marca": "TOYOTA HILUX", "capacidad_txt": "19 de 20 kg y 5 de 30 kg", "capacidad_num": 0.0, "cant_20": 19, "cant_30": 5, "aseguradora": "QUALITAS", "poliza": "7150013591", "serie": "S/N", "color": "BLANCO", "chofer_asignado": "ROSENDO SESENA HERNANDEZ"},
+    {"id": 117, "categoria": "Cilindrera", "tipo_unidad_sat": "Vehículo Repartidor (Cilindrera)", "eco": "CILINDRERA 16", "placas": "XH8078B", "marca": "TOYOTA HILUX 2 PUERTAS", "capacidad_txt": "19 de 20 kg y 12 de 30 kg", "capacidad_num": 0.0, "cant_20": 19, "cant_30": 12, "aseguradora": "QUALITAS", "poliza": "7150013816", "serie": "S/N", "color": "BLANCO", "chofer_asignado": "JOSE ARMANDO HERNANDEZ MIRANDA"},
+    {"id": 118, "categoria": "Cilindrera", "tipo_unidad_sat": "Vehículo Repartidor (Cilindrera)", "eco": "CILINDRERA 8", "placas": "XH8079B", "marca": "TOYOTA HILUX", "capacidad_txt": "10 de 20 kg y 10 de 30 kg", "capacidad_num": 0.0, "cant_20": 10, "cant_30": 10, "aseguradora": "QUALITAS", "poliza": "7150015084", "serie": "S/N", "color": "BLANCO", "chofer_asignado": "JORGE ALFONSO SERRANO CORTINA (SAN MIGUEL)"},
+]
+
 if "empresa_activa" not in st.session_state:
     st.session_state.empresa_activa = "NAUPAGAS"
 
@@ -507,6 +566,12 @@ if f"historial_local_{empresa_activa.lower()}" not in st.session_state:
 
 if f"folio_local_{empresa_activa.lower()}" not in st.session_state:
     st.session_state[f"folio_local_{empresa_activa.lower()}"] = 109
+
+if "naupa_choferes_p1" not in st.session_state:
+    st.session_state.naupa_choferes_p1 = [dict(c) for c in CHOFERES_MANTENIDOS_NAUPA]
+
+if "naupa_unidades_p1" not in st.session_state:
+    st.session_state.naupa_unidades_p1 = [dict(u) for u in UNIDADES_INICIALES_NAUPA]
 
 def obtener_siguiente_folio_nube():
     tabla_folio = "folios_naupagas" if empresa_activa == "NAUPAGAS" else "folios_econogas"
@@ -609,46 +674,87 @@ def eliminar_carta_nube(carta_id):
     return True
 
 def cargar_catalogo_nube():
-    tabla_cat = "catalogo_choferes_naupagas" if empresa_activa == "NAUPAGAS" else "catalogo_choferes_econogas"
-    default_cat = DEFAULT_CATALOGO_NAUPA if empresa_activa == "NAUPAGAS" else DEFAULT_CATALOGO_ECONO
+    if empresa_activa == "NAUPAGAS":
+        choferes = st.session_state.naupa_choferes_p1
+        unidades = st.session_state.naupa_unidades_p1
+        mapa_ch = {c["nombre"]: c for c in choferes}
+        registros = []
+        for u in unidades:
+            ch_nom = u.get("chofer_asignado") or "Sin asignar"
+            ch = mapa_ch.get(ch_nom, {})
+            registros.append({
+                "id": u.get("id"),
+                "unidad_id": u.get("id"),
+                "categoria": u.get("categoria", "Pipa"),
+                "chofer_asignado": ch_nom,
+                "nombre": ch_nom if ch_nom != "Sin asignar" else f"SIN ASIGNAR ({u.get('eco', 'S/N')} - {u.get('placas', 'S/P')})",
+                "tipo": ch.get("tipo", "Estatal"),
+                "rfc": ch.get("rfc", ""),
+                "licencia": ch.get("licencia", ""),
+                "ruta": ch.get("ruta", ""),
+                "tipo_unidad_sat": u.get("tipo_unidad_sat", "Autotanque (Pipa)"),
+                "marca": u.get("marca", ""),
+                "eco": u.get("eco", ""),
+                "capacidad_txt": u.get("capacidad_txt", "4,000 Lts"),
+                "capacidad_num": float(u.get("capacidad_num") or 0.0),
+                "cant_20": int(u.get("cant_20") or 0),
+                "cant_30": int(u.get("cant_30") or 0),
+                "placas": u.get("placas", ""),
+                "aseguradora": u.get("aseguradora", "Qualitas"),
+                "poliza": u.get("poliza", ""),
+                "serie": u.get("serie", "S/N"),
+                "color": u.get("color", "BLANCO"),
+            })
+        return registros
+
+    tabla_cat = "catalogo_choferes_econogas"
     if supabase is not None:
         try:
             response = supabase.table(tabla_cat).select("*").order("id", desc=False).execute()
             if response.data is not None and len(response.data) > 0:
                 return response.data
-            for item in default_cat:
-                item_limpio = {k: v for k, v in item.items() if k != "id"}
-                try:
-                    supabase.table(tabla_cat).insert(item_limpio).execute()
-                except Exception:
-                    item_sin_extras = {k: v for k, v in item_limpio.items() if k not in ["serie", "color"]}
-                    supabase.table(tabla_cat).insert(item_sin_extras).execute()
-            response_init = supabase.table(tabla_cat).select("*").order("id", desc=False).execute()
-            if response_init.data:
-                return response_init.data
         except Exception:
             pass
-    return default_cat
+    return DEFAULT_CATALOGO_ECONO
 
 def guardar_chofer_nube(datos):
-    tabla_cat = "catalogo_choferes_naupagas" if empresa_activa == "NAUPAGAS" else "catalogo_choferes_econogas"
+    if empresa_activa == "NAUPAGAS":
+        nuevo_id = max([int(c.get("id") or 0) for c in st.session_state.naupa_choferes_p1] + [0]) + 1
+        st.session_state.naupa_choferes_p1.append({
+            "id": nuevo_id,
+            "nombre": datos.get("nombre", "").strip().upper(),
+            "tipo": datos.get("tipo", "Estatal"),
+            "rfc": datos.get("rfc", "").strip().upper(),
+            "licencia": datos.get("licencia", "").strip().upper(),
+            "ruta": datos.get("ruta", "").strip(),
+        })
+        return True
+
+    tabla_cat = "catalogo_choferes_econogas"
     if supabase is not None:
         try:
             supabase.table(tabla_cat).insert(datos).execute()
             return True
-        except Exception:
-            try:
-                datos_base = {k: v for k, v in datos.items() if k not in ["serie", "color"]}
-                supabase.table(tabla_cat).insert(datos_base).execute()
-                return True
-            except Exception as e2:
-                st.error(f"Error al guardar en Supabase: {e2}")
-                return False
-    st.error("No hay conexion activa con Supabase.")
+        except Exception as e:
+            st.error(f"Error al guardar en Supabase: {e}")
+            return False
     return False
 
 def actualizar_chofer_nube(chofer_id, datos):
-    tabla_cat = "catalogo_choferes_naupagas" if empresa_activa == "NAUPAGAS" else "catalogo_choferes_econogas"
+    if empresa_activa == "NAUPAGAS":
+        for c in st.session_state.naupa_choferes_p1:
+            if c.get("id") == chofer_id or c.get("nombre") == datos.get("nombre"):
+                c.update({
+                    "nombre": datos.get("nombre", c.get("nombre")),
+                    "tipo": datos.get("tipo", c.get("tipo")),
+                    "rfc": datos.get("rfc", c.get("rfc")),
+                    "licencia": datos.get("licencia", c.get("licencia")),
+                    "ruta": datos.get("ruta", c.get("ruta")),
+                })
+                return True
+        return False
+
+    tabla_cat = "catalogo_choferes_econogas"
     if supabase is not None:
         try:
             if chofer_id is not None:
@@ -657,23 +763,28 @@ def actualizar_chofer_nube(chofer_id, datos):
                 res = supabase.table(tabla_cat).update(datos).eq("nombre", datos.get("nombre")).execute()
             if res.data and len(res.data) > 0:
                 return True
-        except Exception:
-            try:
-                datos_base = {k: v for k, v in datos.items() if k not in ["serie", "color"]}
-                if chofer_id is not None:
-                    res = supabase.table(tabla_cat).update(datos_base).eq("id", chofer_id).execute()
-                else:
-                    res = supabase.table(tabla_cat).update(datos_base).eq("nombre", datos.get("nombre")).execute()
-                if res.data and len(res.data) > 0:
-                    return True
-            except Exception as e2:
-                st.error(f"Error real al actualizar en Supabase: {e2}")
-                return False
-    st.error("No se pudo confirmar la actualizacion en la base de datos.")
+        except Exception as e:
+            st.error(f"Error al actualizar en Supabase: {e}")
+            return False
     return False
 
 def eliminar_chofer_nube(chofer_id):
-    tabla_cat = "catalogo_choferes_naupagas" if empresa_activa == "NAUPAGAS" else "catalogo_choferes_econogas"
+    if empresa_activa == "NAUPAGAS":
+        eliminado = None
+        restantes = []
+        for c in st.session_state.naupa_choferes_p1:
+            if c.get("id") == chofer_id or c.get("nombre") == chofer_id:
+                eliminado = c.get("nombre")
+            else:
+                restantes.append(c)
+        st.session_state.naupa_choferes_p1 = restantes
+        if eliminado:
+            for u in st.session_state.naupa_unidades_p1:
+                if u.get("chofer_asignado") == eliminado:
+                    u["chofer_asignado"] = "Sin asignar"
+        return True
+
+    tabla_cat = "catalogo_choferes_econogas"
     if supabase is not None:
         try:
             if isinstance(chofer_id, int):
@@ -686,32 +797,26 @@ def eliminar_chofer_nube(chofer_id):
             return False
     return False
 
-def construir_catalogo_unidades(catalogo_choferes):
-    unidades = []
-    vistas = set()
-    for c in catalogo_choferes:
-        eco = str(c.get("eco") or "S/N").strip().upper()
-        placas = str(c.get("placas") or "S/P").strip().upper()
-        serie = str(c.get("serie") or "S/N").strip().upper()
-        clave = (eco, placas, serie)
-        if clave in vistas:
-            continue
-        vistas.add(clave)
-        unidades.append({
-            "tipo_unidad_sat": c.get("tipo_unidad_sat", "Autotanque (Pipa)"),
-            "marca": c.get("marca", ""),
-            "eco": eco,
-            "capacidad_txt": c.get("capacidad_txt", "4,000 Lts"),
-            "capacidad_num": float(c.get("capacidad_num") or 0.0),
-            "cant_20": int(c.get("cant_20") or 0),
-            "cant_30": int(c.get("cant_30") or 0),
-            "placas": placas,
-            "aseguradora": c.get("aseguradora", "Qualitas"),
-            "poliza": c.get("poliza", ""),
-            "serie": serie,
-            "color": c.get("color", "GRIS"),
-        })
-    return unidades
+def guardar_unidad_naupa(datos):
+    nuevo_id = max([int(u.get("id") or 100) for u in st.session_state.naupa_unidades_p1] + [100]) + 1
+    registro = dict(datos)
+    registro["id"] = nuevo_id
+    registro.setdefault("chofer_asignado", "Sin asignar")
+    st.session_state.naupa_unidades_p1.append(registro)
+    return True
+
+def actualizar_unidad_naupa(unidad_id, datos):
+    for u in st.session_state.naupa_unidades_p1:
+        if u.get("id") == unidad_id:
+            u.update(datos)
+            return True
+    return False
+
+def eliminar_unidad_naupa(unidad_id):
+    st.session_state.naupa_unidades_p1 = [
+        u for u in st.session_state.naupa_unidades_p1 if u.get("id") != unidad_id
+    ]
+    return True
 
 auth_key = f"auth_{empresa_activa.lower()}"
 if auth_key not in st.session_state:
@@ -972,7 +1077,7 @@ def generar_hoja_traslado_pdf(d):
         }
         chofer_unidad = d.get("nombre_chofer", "")
         serie_unidad = mapa_series_fijas.get(chofer_unidad, d.get("serie") or d.get("serie_unidad") or "S/N")
-        color_unidad = "GRIS"
+        color_unidad = d.get("color") or "GRIS"
         destino_unidad = d.get("dir_destino", "") or d.get("nombre_destino", "GUADALUPE VICTORIA, PUEBLA")
 
         texto_traslado = (
@@ -1049,7 +1154,12 @@ with st.sidebar:
 
     if st.session_state[auth_key]:
         st.markdown(f"### Menu {empresa_activa}")
-        accion = st.radio("Selecciona una opcion:", ["Nueva Carta Porte", "Historial de Documentos", "Administrar Catalogo"])
+        menu_opciones = (
+            ["Nueva Carta Porte", "Historial de Documentos", "Catalogo"]
+            if empresa_activa == "NAUPAGAS"
+            else ["Nueva Carta Porte", "Historial de Documentos", "Administrar Catalogo"]
+        )
+        accion = st.radio("Selecciona una opcion:", menu_opciones)
         st.markdown("---")
         if st.button("Cerrar Sesion", key="btn_cerrar_sesion", use_container_width=True):
             st.session_state[auth_key] = False
@@ -1090,7 +1200,7 @@ if accion == "Nueva Carta Porte":
             opciones_masivas[etiqueta] = c
 
         seleccion_masiva = st.multiselect(
-            "Selecciona los choferes (PLACA - nombre del chofer):",
+            "Selecciona los registros (PLACA - chofer / estado):",
             options=list(opciones_masivas.keys()),
             key=f"ms_choferes_{empresa_activa}",
         )
@@ -1114,19 +1224,13 @@ if accion == "Nueva Carta Porte":
             if not PYPDF_DISPONIBLE:
                 st.error("Falta instalar pypdf en el entorno o requirements.txt.")
             elif not seleccion_masiva:
-                st.warning("Selecciona al menos un chofer.")
+                st.warning("Selecciona al menos un registro.")
             else:
                 pdfs_lote = []
                 archivos_lote = []
                 folios_ok = []
                 rfc_emisor_m = "NGA1608221S4" if empresa_activa == "NAUPAGAS" else "ECO1608221S4"
                 dir_origen_m = "CARRETERA FEDERAL MÉXICO - VERACRUZ KM. 92.8, Col. El Limon, C.P. 91282, Perote, Veracruz Llave"
-                series_fijas = {
-                    "ALFONSO GONZALEZ ORTIZ": "2FZACHCS46AV28597",
-                    "MARTIN GONZALEZ LEON": "3ALACYCS7ABAS4691",
-                    "MARCO ANTONIO ALVARADO DURAN": "3ALACYCS6CDBS9001",
-                    "ALFONSO GONZALEZ ORTIZ (24,000 LTS)": "3ALFCYCS6CDBF8855",
-                }
 
                 for idx_p, etiqueta in enumerate(seleccion_masiva, start=1):
                     ch = opciones_masivas[etiqueta]
@@ -1134,7 +1238,8 @@ if accion == "Nueva Carta Porte":
                     nombre_ch = ch.get("nombre", "")
                     tipo_u = ch.get("tipo_unidad_sat", "Autotanque (Pipa)")
                     eco_u = str(ch.get("eco") or "S/N").strip().upper()
-                    es_pipa_grande = empresa_activa == "NAUPAGAS" and eco_u in PIPAS_GRANDES_TRASLADO
+                    placas_u = str(ch.get("placas") or "S/P").strip().upper()
+                    es_pipa_grande = es_pipa_grande_naupa(empresa_activa, eco_u, placas_u)
                     ruta_propia = (ch.get("ruta") or "").strip()
                     dir_destino_m = f"{ruta_propia}, Veracruz" if ruta_propia else "Veracruz"
 
@@ -1167,7 +1272,7 @@ if accion == "Nueva Carta Porte":
                         "num_licencia": ch.get("licencia", ""),
                         "tipo_unidad": tipo_u,
                         "eco_unidad": eco_u,
-                        "placas": ch.get("placas", ""),
+                        "placas": placas_u,
                         "marca_modelo": ch.get("marca", ""),
                         "capacidad": ch.get("capacidad_txt", ""),
                         "aseguradora": ch.get("aseguradora", ""),
@@ -1186,14 +1291,14 @@ if accion == "Nueva Carta Porte":
                         "clave_prod_sat": "15111510 (Gas LP)",
                         "peso_mercancia": peso_txt,
                         "fecha_registro": ahora_mx.strftime("%d/%m/%Y %H:%M"),
-                        "serie": series_fijas.get(nombre_ch, ch.get("serie") or "S/N"),
-                        "color": "GRIS",
+                        "serie": ch.get("serie") or "S/N",
+                        "color": ch.get("color") or "GRIS",
                     }
 
                     guardado_ok = True if modo_prueba_lote else guardar_carta_en_nube(carta_m)
                     if guardado_ok:
                         folio_limpio = limpiar_segmento_archivo(folio_m, "0000001")
-                        placa_limpia = limpiar_segmento_archivo(ch.get("placas"), "S_P")
+                        placa_limpia = limpiar_segmento_archivo(placas_u, "S_P")
                         nombre_limpio = limpiar_segmento_archivo(nombre_ch, "OPERADOR")
                         pdf_cp = generar_pdf(carta_m)
                         pdfs_lote.append(pdf_cp)
@@ -1274,9 +1379,13 @@ if accion == "Nueva Carta Porte":
         modo_chofer = st.radio("Modo de Seleccion de Chofer:", ["Catalogo de Operadores", "Personalizado (Manual)"], horizontal=True)
 
         if modo_chofer == "Catalogo de Operadores" and CATALOGO_CHOFERES_ACTIVO:
-            nombres_choferes = [c["nombre"] for c in CATALOGO_CHOFERES_ACTIVO]
-            chofer_seleccionado = st.selectbox("Seleccione al Chofer del Catalogo", options=nombres_choferes)
-            datos_chofer_actual = next((c for c in CATALOGO_CHOFERES_ACTIVO if c["nombre"] == chofer_seleccionado), CATALOGO_CHOFERES_ACTIVO[0])
+            etiquetas_sel = [
+                f"{c.get('eco', 'S/N')} | {c.get('placas', 'S/P')} - {c.get('nombre', '')}"
+                for c in CATALOGO_CHOFERES_ACTIVO
+            ]
+            sel_idx_cp = st.selectbox("Seleccione Unidad / Operador del Catalogo", options=range(len(CATALOGO_CHOFERES_ACTIVO)), format_func=lambda i: etiquetas_sel[i])
+            datos_chofer_actual = CATALOGO_CHOFERES_ACTIVO[sel_idx_cp]
+            chofer_seleccionado = datos_chofer_actual.get("nombre", "")
 
             def_tipo_unidad_sat = datos_chofer_actual.get("tipo_unidad_sat", "Autotanque (Pipa)")
             def_eco = datos_chofer_actual.get("eco", "")
@@ -1289,15 +1398,8 @@ if accion == "Nueva Carta Porte":
             def_aseguradora = datos_chofer_actual.get("aseguradora", "")
             def_poliza = datos_chofer_actual.get("poliza", "")
             def_ruta = datos_chofer_actual.get("ruta", "")
-
-            serie_mapeo_fijo_local = {
-                "ALFONSO GONZALEZ ORTIZ": "2FZACHCS46AV28597",
-                "MARTIN GONZALEZ LEON": "3ALACYCS7ABAS4691",
-                "MARCO ANTONIO ALVARADO DURAN": "3ALACYCS6CDBS9001",
-                "ALFONSO GONZALEZ ORTIZ (24,000 LTS)": "3ALFCYCS6CDBF8855"
-            }
-            def_serie = serie_mapeo_fijo_local.get(chofer_seleccionado, datos_chofer_actual.get("serie", "") or datos_chofer_actual.get("serie_unidad", "S/N"))
-            def_color = "GRIS"
+            def_serie = datos_chofer_actual.get("serie", "S/N")
+            def_color = datos_chofer_actual.get("color", "GRIS")
 
             col_c1, col_c2 = st.columns(2)
             with col_c1:
@@ -1424,7 +1526,7 @@ if accion == "Nueva Carta Porte":
                 nombre_destino = "Varios clientes"
                 col_m_lib1, col_m_lib2 = st.columns(2)
                 with col_m_lib1:
-                    zona_libre_destino = st.text_input("Destinos / Zona de Reparto", value=def_ruta, key=f"ruta_zona_{nombre_chofer}", placeholder="Ej. Banderilla, Xalapa, Las Vigas")
+                    zona_libre_destino = st.text_input("Destinos / Zona de Reparto", value=def_ruta, key=f"ruta_zona_{def_eco}_{def_placas}", placeholder="Ej. Banderilla, Xalapa, Las Vigas")
                 with col_m_lib2:
                     estado_libre_destino = st.text_input("Estado / Region", value="Veracruz", placeholder="Ej. Veracruz")
                 dir_destino_final = f"{zona_libre_destino}, {estado_libre_destino}"
@@ -1432,7 +1534,7 @@ if accion == "Nueva Carta Porte":
     with st.container(border=True):
         st.subheader("6. Descripcion y Claves de la Mercancia")
         if tipo_unidad == "Autotanque (Pipa)":
-            es_pipa_grande_ind = empresa_activa == "NAUPAGAS" and str(eco_unidad).strip().upper() in PIPAS_GRANDES_TRASLADO
+            es_pipa_grande_ind = es_pipa_grande_naupa(empresa_activa, eco_unidad, placas)
             if es_pipa_grande_ind:
                 pct_default_ind = 70.0
             elif def_capacidad_num == 4500.0:
@@ -1441,9 +1543,9 @@ if accion == "Nueva Carta Porte":
                 pct_default_ind = (2800.0 / def_capacidad_num * 100.0) if def_capacidad_num > 0 else 70.0
             col_calc1, col_calc2 = st.columns(2)
             with col_calc1:
-                capacidad_total_num = st.number_input("Capacidad Total de la Pipa (Litros)", min_value=0.0, value=def_capacidad_num, step=100.0, key=f"cap_pipa_{nombre_chofer}")
+                capacidad_total_num = st.number_input("Capacidad Total de la Pipa (Litros)", min_value=0.0, value=def_capacidad_num, step=100.0, key=f"cap_pipa_{def_eco}_{def_placas}")
             with col_calc2:
-                porcentaje_llenado = st.number_input("Porcentaje de Llenado (%)", min_value=0.0, max_value=100.0, value=round(pct_default_ind, 2), step=0.5, key=f"pct_pipa_{nombre_chofer}")
+                porcentaje_llenado = st.number_input("Porcentaje de Llenado (%)", min_value=0.0, max_value=100.0, value=round(pct_default_ind, 2), step=0.5, key=f"pct_pipa_{def_eco}_{def_placas}")
             volumen_calculado_lts = capacidad_total_num * (porcentaje_llenado / 100.0)
             cantidad_texto = f"{volumen_calculado_lts:,.2f} Litros (Porcentaje: {porcentaje_llenado:.2f}%)"
             st.info(f"Resultado Automatico Pipa: {cantidad_texto}")
@@ -1458,9 +1560,9 @@ if accion == "Nueva Carta Porte":
         else:
             col_cil1, col_cil2 = st.columns(2)
             with col_cil1:
-                cant_cil_20 = st.number_input("Cantidad de Cilindros de 20 KG", min_value=0, value=def_cant_20, step=1, key=f"cant_20_{nombre_chofer}")
+                cant_cil_20 = st.number_input("Cantidad de Cilindros de 20 KG", min_value=0, value=def_cant_20, step=1, key=f"cant_20_{def_eco}_{def_placas}")
             with col_cil2:
-                cant_cil_30 = st.number_input("Cantidad de Cilindros de 30 KG", min_value=0, value=def_cant_30, step=1, key=f"cant_30_{nombre_chofer}")
+                cant_cil_30 = st.number_input("Cantidad de Cilindros de 30 KG", min_value=0, value=def_cant_30, step=1, key=f"cant_30_{def_eco}_{def_placas}")
             total_piezas = cant_cil_20 + cant_cil_30
             peso_neto_gas = (cant_cil_20 * 20.0) + (cant_cil_30 * 30.0)
             cantidad_texto = f"{total_piezas} Piezas ({cant_cil_20} de 20kg, {cant_cil_30} de 30kg)"
@@ -1531,8 +1633,7 @@ if accion == "Nueva Carta Porte":
         placa_limpia = limpiar_segmento_archivo(carta_actual.get("placas"), "S_P")
         unidad_txt = carta_actual.get("eco_unidad", "S/N")
         st.subheader("Descargar Documentos Generados")
-        eco_actual = str(unidad_txt).strip().upper()
-        es_pipa_grande = empresa_activa == "NAUPAGAS" and eco_actual in PIPAS_GRANDES_TRASLADO
+        es_pipa_grande = es_pipa_grande_naupa(empresa_activa, unidad_txt, carta_actual.get("placas", ""))
         if es_pipa_grande:
             col_dl1, col_dl2 = st.columns(2)
             with col_dl1:
@@ -1629,7 +1730,7 @@ elif accion == "Historial de Documentos":
                             use_container_width=True
                         )
                         eco_h = str(carta.get("eco_unidad", "")).strip().upper()
-                        if empresa_activa == "NAUPAGAS" and eco_h in PIPAS_GRANDES_TRASLADO:
+                        if es_pipa_grande_naupa(empresa_activa, eco_h, carta.get("placas", "")):
                             st.download_button(
                                 label="Hoja de Traslado",
                                 data=generar_hoja_traslado_pdf(carta),
@@ -1654,7 +1755,295 @@ elif accion == "Historial de Documentos":
                                 else:
                                     st.error("Contrasena incorrecta.")
 
+elif accion == "Catalogo":
+    st.title("NAUPAGAS - Catalogo")
+    st.write("Tablas separadas para Pipas y Cilindreras, y para Choferes (con asignacion/desasignacion).")
+    st.markdown("---")
+
+    pass_cat = st.text_input("Contrasena Maestra para Guardar / Modificar / Eliminar", type="password", key="pass_cat_naupa")
+
+    tab_unidades, tab_choferes = st.tabs(["Pipas y cilindreras", "Choferes"])
+
+    with tab_unidades:
+        unidades_naupa = st.session_state.naupa_unidades_p1
+        nombres_choferes_lista = ["Sin asignar"] + [c["nombre"] for c in st.session_state.naupa_choferes_p1]
+
+        col_flt1, col_flt2 = st.columns(2)
+        with col_flt1:
+            flt_cat = st.selectbox("Filtrar por categoria:", ["Todas", "Pipa grande", "Pipa", "Cilindrera"], key="flt_cat_u")
+        with col_flt2:
+            flt_asig = st.selectbox("Filtrar por asignacion:", ["Todas", "Sin asignar", "Asignadas"], key="flt_asig_u")
+
+        unidades_filtradas = []
+        for u in unidades_naupa:
+            if flt_cat != "Todas" and u.get("categoria") != flt_cat:
+                continue
+            asig_actual = u.get("chofer_asignado", "Sin asignar")
+            if flt_asig == "Sin asignar" and asig_actual != "Sin asignar":
+                continue
+            if flt_asig == "Asignadas" and asig_actual == "Sin asignar":
+                continue
+            unidades_filtradas.append(u)
+
+        st.dataframe(
+            [
+                {
+                    "Categoria": u.get("categoria", ""),
+                    "No. Eco": u.get("eco", ""),
+                    "Placas": u.get("placas", ""),
+                    "Marca / Modelo": u.get("marca", ""),
+                    "Capacidad": u.get("capacidad_txt", ""),
+                    "Aseguradora": u.get("aseguradora", ""),
+                    "Poliza": u.get("poliza", ""),
+                    "Serie": u.get("serie", "S/N"),
+                    "Color": u.get("color", "BLANCO"),
+                    "Chofer asignado": u.get("chofer_asignado", "Sin asignar"),
+                }
+                for u in unidades_filtradas
+            ],
+            use_container_width=True,
+            hide_index=True,
+        )
+
+        with st.expander("Agregar nueva pipa o cilindrera", expanded=False):
+            u_c1, u_c2, u_c3 = st.columns(3)
+            with u_c1:
+                nu_cat = st.selectbox("Categoria", ["Pipa", "Pipa grande", "Cilindrera"], key="nu_cat")
+                nu_eco = st.text_input("No. Eco", key="nu_eco")
+            with u_c2:
+                nu_placas = st.text_input("Placas", key="nu_placas")
+                nu_marca = st.text_input("Marca / Modelo", key="nu_marca")
+            with u_c3:
+                nu_aseg = st.text_input("Aseguradora", value="Qualitas", key="nu_aseg")
+                nu_pol = st.text_input("No. Poliza", key="nu_pol")
+
+            nu_sat = "Vehículo Repartidor (Cilindrera)" if nu_cat == "Cilindrera" else "Autotanque (Pipa)"
+            if nu_sat == "Autotanque (Pipa)":
+                nu_litros = st.number_input("Capacidad (Litros)", min_value=0.0, value=4000.0, step=100.0, key="nu_litros")
+                nu_cap_txt = f"{nu_litros:,.0f} Lts"
+                nu_cap_num = float(nu_litros)
+                nu_c20, nu_c30 = 0, 0
+            else:
+                nc1, nc2 = st.columns(2)
+                with nc1:
+                    nu_c20 = st.number_input("Cilindros 20 KG", min_value=0, value=18, step=1, key="nu_c20")
+                with nc2:
+                    nu_c30 = st.number_input("Cilindros 30 KG", min_value=0, value=8, step=1, key="nu_c30")
+                nu_cap_txt = f"{nu_c20} de 20 kg y {nu_c30} de 30 kg"
+                nu_cap_num = 0.0
+
+            if requiere_vin_y_color("NAUPAGAS", nu_sat, nu_eco, nu_placas) or nu_cat == "Pipa grande":
+                nv1, nv2 = st.columns(2)
+                with nv1:
+                    nu_serie = st.text_input("No. Serie / VIN", value="S/N", key="nu_serie")
+                with nv2:
+                    nu_color = st.text_input("Color", value="GRIS", key="nu_color")
+            else:
+                nu_serie, nu_color = "S/N", "BLANCO"
+
+            nu_ch = st.selectbox("Chofer asignado inicial", nombres_choferes_lista, key="nu_ch")
+            if st.button("Guardar unidad", key="btn_add_u_naupa", type="primary"):
+                if pass_cat != PASSWORDS["NAUPAGAS"]:
+                    st.error("Contrasena maestra incorrecta.")
+                elif not nu_eco or not nu_placas:
+                    st.warning("Completa No. Eco y Placas.")
+                else:
+                    guardar_unidad_naupa({
+                        "categoria": nu_cat,
+                        "tipo_unidad_sat": nu_sat,
+                        "eco": nu_eco.strip().upper(),
+                        "placas": nu_placas.strip().upper(),
+                        "marca": nu_marca.strip().upper(),
+                        "capacidad_txt": nu_cap_txt,
+                        "capacidad_num": nu_cap_num,
+                        "cant_20": int(nu_c20),
+                        "cant_30": int(nu_c30),
+                        "aseguradora": nu_aseg.strip().upper(),
+                        "poliza": nu_pol.strip().upper(),
+                        "serie": nu_serie.strip().upper(),
+                        "color": nu_color.strip().upper(),
+                        "chofer_asignado": nu_ch,
+                    })
+                    st.success("Unidad agregada al catalogo de NAUPAGAS.")
+                    st.rerun()
+
+        if unidades_naupa:
+            st.markdown("### Editar o asignar/desasignar unidad")
+            idx_u_edit = st.selectbox(
+                "Selecciona unidad:",
+                options=range(len(unidades_naupa)),
+                format_func=lambda i: f"{unidades_naupa[i].get('categoria')} | Eco {unidades_naupa[i].get('eco')} | {unidades_naupa[i].get('placas')} -> {unidades_naupa[i].get('chofer_asignado', 'Sin asignar')}",
+                key="sel_u_edit_naupa",
+            )
+            u_edit = unidades_naupa[idx_u_edit]
+            uk = u_edit["id"]
+
+            with st.container(border=True):
+                eu1, eu2, eu3 = st.columns(3)
+                with eu1:
+                    eu_cat = st.selectbox("Categoria", ["Pipa grande", "Pipa", "Cilindrera"], index=["Pipa grande", "Pipa", "Cilindrera"].index(u_edit.get("categoria", "Pipa")) if u_edit.get("categoria", "Pipa") in ["Pipa grande", "Pipa", "Cilindrera"] else 1, key=f"eu_cat_{uk}")
+                    eu_eco = st.text_input("No. Eco", value=u_edit.get("eco", ""), key=f"eu_eco_{uk}")
+                with eu2:
+                    eu_placas = st.text_input("Placas", value=u_edit.get("placas", ""), key=f"eu_pla_{uk}")
+                    eu_marca = st.text_input("Marca / Modelo", value=u_edit.get("marca", ""), key=f"eu_mar_{uk}")
+                with eu3:
+                    eu_aseg = st.text_input("Aseguradora", value=u_edit.get("aseguradora", ""), key=f"eu_ase_{uk}")
+                    eu_pol = st.text_input("No. Poliza", value=u_edit.get("poliza", ""), key=f"eu_pol_{uk}")
+
+                eu_sat = "Vehículo Repartidor (Cilindrera)" if eu_cat == "Cilindrera" else "Autotanque (Pipa)"
+                if eu_sat == "Autotanque (Pipa)":
+                    eu_litros = st.number_input("Capacidad (Litros)", min_value=0.0, value=float(u_edit.get("capacidad_num") or 0.0), step=100.0, key=f"eu_lts_{uk}")
+                    eu_cap_txt = f"{eu_litros:,.0f} Lts"
+                    eu_cap_num = float(eu_litros)
+                    eu_c20, eu_c30 = 0, 0
+                else:
+                    ec1, ec2 = st.columns(2)
+                    with ec1:
+                        eu_c20 = st.number_input("Cilindros 20 KG", min_value=0, value=int(u_edit.get("cant_20") or 0), step=1, key=f"eu_c20_{uk}")
+                    with ec2:
+                        eu_c30 = st.number_input("Cilindros 30 KG", min_value=0, value=int(u_edit.get("cant_30") or 0), step=1, key=f"eu_c30_{uk}")
+                    eu_cap_txt = f"{eu_c20} de 20 kg y {eu_c30} de 30 kg"
+                    eu_cap_num = 0.0
+
+                if requiere_vin_y_color("NAUPAGAS", eu_sat, eu_eco, eu_placas) or eu_cat == "Pipa grande":
+                    ev1, ev2 = st.columns(2)
+                    with ev1:
+                        eu_serie = st.text_input("No. Serie / VIN", value=u_edit.get("serie", "S/N"), key=f"eu_ser_{uk}")
+                    with ev2:
+                        eu_color = st.text_input("Color", value=u_edit.get("color", "GRIS"), key=f"eu_col_{uk}")
+                else:
+                    eu_serie, eu_color = "S/N", "BLANCO"
+
+                idx_ch_actual = nombres_choferes_lista.index(u_edit.get("chofer_asignado", "Sin asignar")) if u_edit.get("chofer_asignado", "Sin asignar") in nombres_choferes_lista else 0
+                eu_ch = st.selectbox("Chofer asignado", nombres_choferes_lista, index=idx_ch_actual, key=f"eu_ch_{uk}")
+
+                b_u1, b_u2 = st.columns([3, 1])
+                with b_u1:
+                    if st.button("Guardar cambios de unidad", key=f"btn_upd_u_{uk}", type="primary", use_container_width=True):
+                        if pass_cat != PASSWORDS["NAUPAGAS"]:
+                            st.error("Contrasena maestra incorrecta.")
+                        else:
+                            actualizar_unidad_naupa(uk, {
+                                "categoria": eu_cat,
+                                "tipo_unidad_sat": eu_sat,
+                                "eco": eu_eco.strip().upper(),
+                                "placas": eu_placas.strip().upper(),
+                                "marca": eu_marca.strip().upper(),
+                                "capacidad_txt": eu_cap_txt,
+                                "capacidad_num": eu_cap_num,
+                                "cant_20": int(eu_c20),
+                                "cant_30": int(eu_c30),
+                                "aseguradora": eu_aseg.strip().upper(),
+                                "poliza": eu_pol.strip().upper(),
+                                "serie": eu_serie.strip().upper(),
+                                "color": eu_color.strip().upper(),
+                                "chofer_asignado": eu_ch,
+                            })
+                            st.success("Unidad actualizada.")
+                            st.rerun()
+                with b_u2:
+                    if st.button("Eliminar unidad", key=f"btn_del_u_{uk}", use_container_width=True):
+                        if pass_cat != PASSWORDS["NAUPAGAS"]:
+                            st.error("Contrasena maestra incorrecta.")
+                        else:
+                            eliminar_unidad_naupa(uk)
+                            st.success("Unidad eliminada.")
+                            st.rerun()
+
+    with tab_choferes:
+        choferes_naupa = st.session_state.naupa_choferes_p1
+        st.dataframe(
+            [
+                {
+                    "Nombre Completo": c.get("nombre", ""),
+                    "RFC": c.get("rfc", ""),
+                    "Tipo Licencia": c.get("tipo", ""),
+                    "Numero Licencia": c.get("licencia", ""),
+                    "Ruta": c.get("ruta", ""),
+                }
+                for c in choferes_naupa
+            ],
+            use_container_width=True,
+            hide_index=True,
+        )
+
+        with st.expander("Agregar nuevo chofer", expanded=False):
+            nc1, nc2 = st.columns(2)
+            with nc1:
+                nc_nom = st.text_input("Nombre Completo", key="nc_nom")
+                nc_rfc = st.text_input("RFC", key="nc_rfc")
+            with nc2:
+                nc_tip = st.selectbox("Tipo Licencia", ["Estatal", "Federal"], key="nc_tip")
+                nc_lic = st.text_input("Numero Licencia", key="nc_lic")
+            nc_rut = st.text_input("Ruta", key="nc_rut")
+            if st.button("Guardar chofer", key="btn_add_ch_naupa", type="primary"):
+                if pass_cat != PASSWORDS["NAUPAGAS"]:
+                    st.error("Contrasena maestra incorrecta.")
+                elif not nc_nom:
+                    st.warning("Ingresa el nombre del chofer.")
+                else:
+                    guardar_chofer_nube({
+                        "nombre": nc_nom,
+                        "rfc": nc_rfc,
+                        "tipo": nc_tip,
+                        "licencia": nc_lic,
+                        "ruta": nc_rut,
+                    })
+                    st.success("Chofer agregado.")
+                    st.rerun()
+
+        if choferes_naupa:
+            st.markdown("### Editar o eliminar chofer")
+            idx_c_edit = st.selectbox(
+                "Selecciona chofer:",
+                options=range(len(choferes_naupa)),
+                format_func=lambda i: choferes_naupa[i].get("nombre", ""),
+                key="sel_ch_edit_naupa",
+            )
+            c_edit = choferes_naupa[idx_c_edit]
+            ck = c_edit["id"]
+            with st.container(border=True):
+                ec1, ec2 = st.columns(2)
+                with ec1:
+                    ec_nom = st.text_input("Nombre Completo", value=c_edit.get("nombre", ""), key=f"ec_nom_{ck}")
+                    ec_rfc = st.text_input("RFC", value=c_edit.get("rfc", ""), key=f"ec_rfc_{ck}")
+                with ec2:
+                    ec_tip = st.selectbox("Tipo Licencia", ["Estatal", "Federal"], index=0 if c_edit.get("tipo", "Estatal") == "Estatal" else 1, key=f"ec_tip_{ck}")
+                    ec_lic = st.text_input("Numero Licencia", value=c_edit.get("licencia", ""), key=f"ec_lic_{ck}")
+                ec_rut = st.text_area("Ruta", value=c_edit.get("ruta", ""), height=70, key=f"ec_rut_{ck}")
+
+                bc1, bc2 = st.columns([3, 1])
+                with bc1:
+                    if st.button("Guardar cambios de chofer", key=f"btn_upd_ch_{ck}", type="primary", use_container_width=True):
+                        if pass_cat != PASSWORDS["NAUPAGAS"]:
+                            st.error("Contrasena maestra incorrecta.")
+                        else:
+                            nombre_anterior = c_edit.get("nombre")
+                            nuevo_nombre = ec_nom.strip().upper()
+                            actualizar_chofer_nube(ck, {
+                                "nombre": nuevo_nombre,
+                                "rfc": ec_rfc.strip().upper(),
+                                "tipo": ec_tip,
+                                "licencia": ec_lic.strip().upper(),
+                                "ruta": ec_rut.strip(),
+                            })
+                            if nombre_anterior and nombre_anterior != nuevo_nombre:
+                                for u in st.session_state.naupa_unidades_p1:
+                                    if u.get("chofer_asignado") == nombre_anterior:
+                                        u["chofer_asignado"] = nuevo_nombre
+                            st.success("Chofer actualizado.")
+                            st.rerun()
+                with bc2:
+                    if st.button("Eliminar chofer", key=f"btn_del_ch_{ck}", use_container_width=True):
+                        if pass_cat != PASSWORDS["NAUPAGAS"]:
+                            st.error("Contrasena maestra incorrecta.")
+                        else:
+                            eliminar_chofer_nube(ck)
+                            st.success("Chofer eliminado y unidades desasignadas.")
+                            st.rerun()
+
 elif accion == "Administrar Catalogo":
+    # Entorno ECONOGAS intacto
     st.title(f"{empresa_activa} - Administracion de Choferes y Unidades")
     st.write("Agrega, edita o elimina operadores del catalogo con total seguridad.")
     st.markdown("---")
@@ -1665,60 +2054,49 @@ elif accion == "Administrar Catalogo":
         st.subheader("Registrar Nuevo Chofer y Unidad")
         c1, c2 = st.columns(2)
         with c1:
-            n_nombre = st.text_input("Nombre Completo del Chofer", key="n_nombre_new")
-            n_rfc = st.text_input("RFC del Chofer", key="n_rfc_new")
+            n_nombre = st.text_input("Nombre Completo del Chofer", key="n_nombre_new_ec")
+            n_rfc = st.text_input("RFC del Chofer", key="n_rfc_new_ec")
         with c2:
-            n_tipo_lic = st.selectbox("Tipo de Licencia", ["Estatal", "Federal"], key="n_tipo_lic_new")
-            n_num_lic = st.text_input("Numero de Licencia", key="n_num_lic_new")
+            n_tipo_lic = st.selectbox("Tipo de Licencia", ["Estatal", "Federal"], key="n_tipo_lic_new_ec")
+            n_num_lic = st.text_input("Numero de Licencia", key="n_num_lic_new_ec")
 
-        n_tipo_unidad = st.selectbox("Tipo de Unidad SAT", ["Autotanque (Pipa)", "Vehículo Repartidor (Cilindrera)"], key="n_tipo_unidad_dyn")
+        n_tipo_unidad = st.selectbox("Tipo de Unidad SAT", ["Autotanque (Pipa)", "Vehículo Repartidor (Cilindrera)"], key="n_tipo_unidad_ec")
         c3, c4 = st.columns(2)
         with c3:
-            n_marca = st.text_input("Marca / Modelo de la Unidad", key="n_marca_new")
-            n_eco = st.text_input("Numero Economico", placeholder="Ej. 13 o PIPA GRANDE 1", key="n_eco_new")
+            n_marca = st.text_input("Marca / Modelo de la Unidad", key="n_marca_new_ec")
+            n_eco = st.text_input("Numero Economico", key="n_eco_new_ec")
         with c4:
-            n_placas = st.text_input("Placas", placeholder="Ej. XU08753", key="n_placas_new")
-
-        if requiere_vin_y_color(empresa_activa, n_tipo_unidad, n_eco):
-            c_extra1, c_extra2 = st.columns(2)
-            with c_extra1:
-                n_serie = st.text_input("Numero de Serie / VIN", value="S/N", key="n_serie_new")
-            with c_extra2:
-                n_color = st.text_input("Color de la Unidad", value="GRIS", key="n_color_new")
-        else:
-            n_serie = "S/N"
-            n_color = "GRIS"
+            n_placas = st.text_input("Placas", key="n_placas_new_ec")
 
         if n_tipo_unidad == "Autotanque (Pipa)":
-            n_litros = st.number_input("Capacidad Total (Litros)", min_value=0.0, value=4000.0, step=100.0, key="n_litros_pipa_new")
+            n_litros = st.number_input("Capacidad Total (Litros)", min_value=0.0, value=4000.0, step=100.0, key="n_litros_ec")
             n_cap_txt = f"{n_litros:,.0f} Lts"
             n_cap_num = float(n_litros)
-            n_cant_20 = 0
-            n_cant_30 = 0
+            n_cant_20, n_cant_30 = 0, 0
         else:
             cc1, cc2 = st.columns(2)
             with cc1:
-                n_cant_20 = st.number_input("Cantidad de Cilindros de 20 KG", min_value=0, value=19, step=1, key="n_cant20_new")
+                n_cant_20 = st.number_input("Cantidad de Cilindros de 20 KG", min_value=0, value=19, step=1, key="n_c20_ec")
             with cc2:
-                n_cant_30 = st.number_input("Cantidad de Cilindros de 30 KG", min_value=0, value=9, step=1, key="n_cant30_new")
+                n_cant_30 = st.number_input("Cantidad de Cilindros de 30 KG", min_value=0, value=9, step=1, key="n_c30_ec")
             n_cap_txt = f"{n_cant_20} de 20 kg y {n_cant_30} de 30 kg"
             n_cap_num = 0.0
 
         c5, c6 = st.columns(2)
         with c5:
-            n_aseg = st.text_input("Aseguradora", value="Qualitas", key="n_aseg_new")
-            n_pol = st.text_input("Numero de Poliza", key="n_pol_new")
+            n_aseg = st.text_input("Aseguradora", value="Qualitas", key="n_aseg_ec")
+            n_pol = st.text_input("Numero de Poliza", key="n_pol_ec")
         with c6:
-            n_ruta = st.text_input("Zonas de Reparto / Ruta", placeholder="", key="n_ruta_new")
+            n_ruta = st.text_input("Zonas de Reparto / Ruta", key="n_ruta_ec")
 
-        pass_guardar_nuevo = st.text_input("Contrasena Maestra para Guardar", type="password", key="pass_save_new")
-        if st.button("Guardar Nuevo Operador", key="btn_guardar_nuevo_op", type="primary", use_container_width=True):
+        pass_guardar_nuevo = st.text_input("Contrasena Maestra para Guardar", type="password", key="pass_save_ec")
+        if st.button("Guardar Nuevo Operador", key="btn_save_ec", type="primary", use_container_width=True):
             if pass_guardar_nuevo != PASSWORDS.get(empresa_activa):
                 st.error("Contrasena maestra incorrecta.")
             elif not n_nombre or not n_pol:
-                st.warning("Por favor completa al menos el nombre del chofer y el numero de poliza.")
+                st.warning("Completa nombre y poliza.")
             else:
-                nuevo_registro = {
+                guardar_chofer_nube({
                     "nombre": n_nombre.strip().upper(),
                     "tipo": n_tipo_lic,
                     "rfc": n_rfc.strip().upper(),
@@ -1734,341 +2112,31 @@ elif accion == "Administrar Catalogo":
                     "aseguradora": n_aseg.strip().upper(),
                     "poliza": n_pol.strip().upper(),
                     "ruta": n_ruta.strip(),
-                    "serie": n_serie.strip().upper(),
-                    "color": n_color.strip().upper()
-                }
-                if guardar_chofer_nube(nuevo_registro):
-                    st.success(f"Operador {n_nombre} agregado correctamente en {empresa_activa}.")
-                    st.rerun()
+                    "serie": "S/N",
+                    "color": "BLANCO",
+                })
+                st.success("Operador guardado en ECONOGAS.")
+                st.rerun()
 
     with tab_editar:
-        st.subheader("Editar o Eliminar Operador Existente")
-        if not CATALOGO_CHOFERES_ACTIVO:
-            st.info("No hay operadores en el catalogo.")
-        else:
+        if CATALOGO_CHOFERES_ACTIVO:
             nombres_edit = [c["nombre"] for c in CATALOGO_CHOFERES_ACTIVO]
-            sel_edit = st.selectbox("Seleccione al operador a modificar", options=nombres_edit, key="sel_op_edit_dyn")
+            sel_edit = st.selectbox("Seleccione al operador", options=nombres_edit, key="sel_op_ec")
             datos_sel = next((c for c in CATALOGO_CHOFERES_ACTIVO if c["nombre"] == sel_edit), None)
-
             if datos_sel:
                 op_key = datos_sel.get("id") or sel_edit
-                pass_modificar = st.text_input(
-                    "Contrasena Maestra para Autorizar Cambios / Eliminar",
-                    type="password",
-                    key=f"pass_mod_{op_key}"
-                )
-
-                col_izq, col_der = st.columns(2, gap="large")
-
-                # --- COLUMNA 1: DATOS DEL CHOFER (incluye su ruta) ---
-                with col_izq:
-                    with st.container(border=True):
-                        st.markdown("#### 1. Datos del chofer")
-                        st.caption("Información personal, licencia y zona de reparto asignada al operador.")
-
-                        e_nombre = st.text_input("Nombre Completo", value=datos_sel.get("nombre", ""), key=f"e_nombre_{op_key}")
-                        e_rfc = st.text_input("RFC", value=datos_sel.get("rfc", ""), key=f"e_rfc_{op_key}")
-                        c_l1, c_l2 = st.columns(2)
-                        with c_l1:
-                            idx_lic = 0 if datos_sel.get("tipo", "Estatal") == "Estatal" else 1
-                            e_tipo_lic = st.selectbox("Tipo Licencia", ["Estatal", "Federal"], index=idx_lic, key=f"e_tipo_lic_{op_key}")
-                        with c_l2:
-                            e_num_lic = st.text_input("Numero Licencia", value=datos_sel.get("licencia", ""), key=f"e_num_lic_{op_key}")
-
-                        e_ruta = st.text_area(
-                            "Zonas de Reparto / Ruta del chofer",
-                            value=datos_sel.get("ruta", ""),
-                            height=80,
-                            key=f"e_ruta_{op_key}"
-                        )
-
-                        col_b1, col_b2 = st.columns([2, 1])
-                        with col_b1:
-                            if st.button("Guardar datos del chofer", key=f"btn_act_chofer_{op_key}", type="primary", use_container_width=True):
-                                if pass_modificar != PASSWORDS.get(empresa_activa):
-                                    st.error("Contrasena maestra incorrecta.")
-                                else:
-                                    datos_chofer_upd = {
-                                        "nombre": e_nombre.strip().upper(),
-                                        "rfc": e_rfc.strip().upper(),
-                                        "tipo": e_tipo_lic,
-                                        "licencia": e_num_lic.strip().upper(),
-                                        "ruta": e_ruta.strip(),
-                                        "tipo_unidad_sat": datos_sel.get("tipo_unidad_sat", "Autotanque (Pipa)"),
-                                        "eco": datos_sel.get("eco", ""),
-                                        "marca": datos_sel.get("marca", ""),
-                                        "capacidad_txt": datos_sel.get("capacidad_txt", ""),
-                                        "capacidad_num": float(datos_sel.get("capacidad_num") or 0.0),
-                                        "cant_20": int(datos_sel.get("cant_20") or 0),
-                                        "cant_30": int(datos_sel.get("cant_30") or 0),
-                                        "placas": datos_sel.get("placas", ""),
-                                        "aseguradora": datos_sel.get("aseguradora", "Qualitas"),
-                                        "poliza": datos_sel.get("poliza", ""),
-                                        "serie": datos_sel.get("serie", "S/N"),
-                                        "color": datos_sel.get("color", "GRIS"),
-                                    }
-                                    if actualizar_chofer_nube(datos_sel.get("id"), datos_chofer_upd):
-                                        st.success(f"Datos del chofer actualizados para {e_nombre.strip().upper()}.")
-                                        time_module.sleep(0.5)
-                                        st.rerun()
-                        with col_b2:
-                            if st.button("Eliminar", key=f"btn_del_{op_key}", type="secondary", use_container_width=True):
-                                if pass_modificar != PASSWORDS.get(empresa_activa):
-                                    st.error("Contrasena maestra incorrecta.")
-                                else:
-                                    if eliminar_chofer_nube(datos_sel.get("id") if datos_sel.get("id") else datos_sel.get("nombre")):
-                                        st.success(f"Operador {sel_edit} eliminado.")
-                                        st.rerun()
-
-                # --- COLUMNA 2: UNIDAD O PIPA ASIGNADA ---
-                with col_der:
-                    with st.container(border=True):
-                        st.markdown("#### 2. Unidad o pipa asignada")
-                        st.caption("Selecciona la unidad para cargar automáticamente su capacidad, placas y póliza (conserva la ruta del chofer).")
-
-                        unidades_cat = construir_catalogo_unidades(CATALOGO_CHOFERES_ACTIVO)
-                        eco_actual = str(datos_sel.get("eco") or "S/N").strip().upper()
-                        placas_actual = str(datos_sel.get("placas") or "S/P").strip().upper()
-                        serie_actual = str(datos_sel.get("serie") or "S/N").strip().upper()
-
-                        idx_unidad_def = 0
-                        for i, u in enumerate(unidades_cat):
-                            if (u["eco"], u["placas"], u["serie"]) == (eco_actual, placas_actual, serie_actual):
-                                idx_unidad_def = i
-                                break
-
-                        etiquetas_u = [
-                            f"{u['eco']} | {u['placas']} | {u['marca']} ({u['capacidad_txt']})"
-                            for u in unidades_cat
-                        ]
-
-                        sel_u_idx = st.selectbox(
-                            "Buscar o seleccionar unidad (Eco / Placa / Marca):",
-                            options=range(len(unidades_cat)),
-                            format_func=lambda i: etiquetas_u[i],
-                            index=idx_unidad_def,
-                            key=f"sel_unidad_op_{op_key}",
-                        )
-                        u_sel = unidades_cat[sel_u_idx]
-
-                        es_cambio = (u_sel["eco"], u_sel["placas"], u_sel["serie"]) != (eco_actual, placas_actual, serie_actual)
-                        filas_resumen = [
-                            {"Campo": "Económico", "Actual": eco_actual, "Nueva": u_sel["eco"]},
-                            {"Campo": "Placas", "Actual": placas_actual, "Nueva": u_sel["placas"]},
-                            {"Campo": "Tipo SAT", "Actual": datos_sel.get("tipo_unidad_sat", ""), "Nueva": u_sel["tipo_unidad_sat"]},
-                            {"Campo": "Capacidad", "Actual": datos_sel.get("capacidad_txt", ""), "Nueva": u_sel["capacidad_txt"]},
-                            {"Campo": "Póliza", "Actual": f"{datos_sel.get('aseguradora', '')} {datos_sel.get('poliza', '')}".strip(), "Nueva": f"{u_sel['aseguradora']} {u_sel['poliza']}".strip()},
-                        ]
-                        if requiere_vin_y_color(empresa_activa, u_sel["tipo_unidad_sat"], u_sel["eco"]) or requiere_vin_y_color(empresa_activa, datos_sel.get("tipo_unidad_sat", ""), eco_actual):
-                            filas_resumen.append({"Campo": "Serie / VIN", "Actual": serie_actual, "Nueva": u_sel["serie"]})
-                            filas_resumen.append({"Campo": "Color", "Actual": datos_sel.get("color", "GRIS"), "Nueva": u_sel["color"]})
-
-                        st.markdown("**Resumen de asignación (Actual → Nueva):**")
-                        st.dataframe(filas_resumen, use_container_width=True, hide_index=True)
-
-                        if not es_cambio:
-                            st.info("Esta es la unidad que el operador tiene asignada actualmente.")
-
-                        if st.button(
-                            "Aplicar unidad al operador",
-                            key=f"btn_aplicar_u_{op_key}",
-                            type="primary",
-                            use_container_width=True,
-                            disabled=not es_cambio,
-                        ):
-                            if pass_modificar != PASSWORDS.get(empresa_activa):
-                                st.error("Contrasena maestra incorrecta.")
-                            else:
-                                datos_unidad_upd = {
-                                    "nombre": datos_sel.get("nombre", ""),
-                                    "rfc": datos_sel.get("rfc", ""),
-                                    "tipo": datos_sel.get("tipo", "Estatal"),
-                                    "licencia": datos_sel.get("licencia", ""),
-                                    "ruta": datos_sel.get("ruta", ""),
-                                    "tipo_unidad_sat": u_sel["tipo_unidad_sat"],
-                                    "eco": u_sel["eco"],
-                                    "marca": u_sel["marca"],
-                                    "capacidad_txt": u_sel["capacidad_txt"],
-                                    "capacidad_num": float(u_sel["capacidad_num"]),
-                                    "cant_20": int(u_sel["cant_20"]),
-                                    "cant_30": int(u_sel["cant_30"]),
-                                    "placas": u_sel["placas"],
-                                    "aseguradora": u_sel["aseguradora"],
-                                    "poliza": u_sel["poliza"],
-                                    "serie": u_sel["serie"],
-                                    "color": u_sel["color"],
-                                }
-                                if actualizar_chofer_nube(datos_sel.get("id"), datos_unidad_upd):
-                                    st.success(f"Unidad {u_sel['eco']} asignada a {sel_edit} (conservando su ruta).")
-                                    time_module.sleep(0.5)
-                                    st.rerun()
-
-                # --- TOGGLE DE EDICIÓN DETALLADA ---
-                edicion_detallada = st.toggle(
-                    "Edición detallada (todos los campos)",
-                    value=False,
-                    key=f"tgl_det_{op_key}",
-                )
-
-                if edicion_detallada:
-                    with st.expander("Edición detallada del registro", expanded=True):
-                        # 1. CHOFER Y RUTA
-                        with st.container(border=True):
-                            st.markdown("#### Chofer y ruta")
-                            ch1, ch2 = st.columns(2)
-                            with ch1:
-                                d_nombre = st.text_input(
-                                    "Nombre Completo",
-                                    value=datos_sel.get("nombre", ""),
-                                    key=f"d_nom_{op_key}",
-                                )
-                                d_tipo = st.selectbox(
-                                    "Tipo Licencia",
-                                    ["Estatal", "Federal"],
-                                    index=0 if datos_sel.get("tipo", "Estatal") == "Estatal" else 1,
-                                    key=f"d_tip_{op_key}",
-                                )
-                            with ch2:
-                                d_rfc = st.text_input(
-                                    "RFC",
-                                    value=datos_sel.get("rfc", ""),
-                                    key=f"d_rfc_{op_key}",
-                                )
-                                d_lic = st.text_input(
-                                    "Numero Licencia",
-                                    value=datos_sel.get("licencia", ""),
-                                    key=f"d_lic_{op_key}",
-                                )
-                            d_ruta = st.text_area(
-                                "Ruta del chofer",
-                                value=datos_sel.get("ruta", ""),
-                                height=75,
-                                key=f"d_rut_{op_key}",
-                            )
-
-                        # 2. PIPA O UNIDAD (CAMPOS CONDICIONALES)
-                        with st.container(border=True):
-                            st.markdown("#### Unidad o pipa")
-                            u_top1, u_top2 = st.columns(2)
-                            with u_top1:
-                                d_sat = st.selectbox(
-                                    "Tipo Unidad SAT",
-                                    ["Autotanque (Pipa)", "Vehículo Repartidor (Cilindrera)"],
-                                    index=0 if datos_sel.get("tipo_unidad_sat", "Autotanque (Pipa)") == "Autotanque (Pipa)" else 1,
-                                    key=f"d_sat_{op_key}",
-                                )
-                            with u_top2:
-                                d_eco = st.text_input(
-                                    "Numero Economico",
-                                    value=datos_sel.get("eco", ""),
-                                    key=f"d_eco_{op_key}",
-                                )
-
-                            u_mid1, u_mid2 = st.columns(2)
-                            with u_mid1:
-                                d_marca = st.text_input(
-                                    "Marca / Modelo",
-                                    value=datos_sel.get("marca", ""),
-                                    key=f"d_mar_{op_key}",
-                                )
-                            with u_mid2:
-                                d_placas = st.text_input(
-                                    "Placas",
-                                    value=datos_sel.get("placas", ""),
-                                    key=f"d_pla_{op_key}",
-                                )
-
-                            if d_sat == "Autotanque (Pipa)":
-                                d_cap_num = st.number_input(
-                                    "Capacidad (litros)",
-                                    min_value=0.0,
-                                    value=float(datos_sel.get("capacidad_num") or 0.0),
-                                    step=100.0,
-                                    key=f"d_cn_{op_key}",
-                                )
-                                d_cap_txt = f"{float(d_cap_num):,.0f} Lts"
-                                d_c20 = 0
-                                d_c30 = 0
-                            else:
-                                cil1, cil2 = st.columns(2)
-                                with cil1:
-                                    d_c20 = st.number_input(
-                                        "Cilindros 20 KG",
-                                        min_value=0,
-                                        value=int(datos_sel.get("cant_20") or 0),
-                                        step=1,
-                                        key=f"d_c20_{op_key}",
-                                    )
-                                with cil2:
-                                    d_c30 = st.number_input(
-                                        "Cilindros 30 KG",
-                                        min_value=0,
-                                        value=int(datos_sel.get("cant_30") or 0),
-                                        step=1,
-                                        key=f"d_c30_{op_key}",
-                                    )
-                                d_cap_txt = f"{int(d_c20)} de 20 kg y {int(d_c30)} de 30 kg"
-                                d_cap_num = 0.0
-
-                            if requiere_vin_y_color(empresa_activa, d_sat, d_eco):
-                                v1, v2 = st.columns(2)
-                                with v1:
-                                    d_serie = st.text_input(
-                                        "Serie / VIN",
-                                        value=datos_sel.get("serie", "S/N"),
-                                        key=f"d_ser_{op_key}",
-                                    )
-                                with v2:
-                                    d_color = st.text_input(
-                                        "Color",
-                                        value=datos_sel.get("color", "GRIS"),
-                                        key=f"d_col_{op_key}",
-                                    )
-                            else:
-                                d_serie = "S/N"
-                                d_color = "GRIS"
-
-                        # 3. SEGURO Y POLIZA
-                        with st.container(border=True):
-                            st.markdown("#### Seguro y poliza")
-                            p1, p2 = st.columns(2)
-                            with p1:
-                                d_aseg = st.text_input(
-                                    "Aseguradora",
-                                    value=datos_sel.get("aseguradora", "Qualitas"),
-                                    key=f"d_ase_{op_key}",
-                                )
-                            with p2:
-                                d_pol = st.text_input(
-                                    "Numero de Poliza",
-                                    value=datos_sel.get("poliza", ""),
-                                    key=f"d_pol_{op_key}",
-                                )
-
-                        if st.button("Guardar edición detallada", key=f"btn_det_{op_key}", type="primary", use_container_width=True):
-                            if pass_modificar != PASSWORDS.get(empresa_activa):
-                                st.error("Contrasena maestra incorrecta.")
-                            else:
-                                payload_det = {
-                                    "nombre": d_nombre.strip().upper(),
-                                    "rfc": d_rfc.strip().upper(),
-                                    "tipo": d_tipo,
-                                    "licencia": d_lic.strip().upper(),
-                                    "ruta": d_ruta.strip(),
-                                    "tipo_unidad_sat": d_sat,
-                                    "eco": d_eco.strip().upper(),
-                                    "marca": d_marca.strip().upper(),
-                                    "capacidad_txt": d_cap_txt.strip(),
-                                    "capacidad_num": float(d_cap_num),
-                                    "cant_20": int(d_c20),
-                                    "cant_30": int(d_c30),
-                                    "placas": d_placas.strip().upper(),
-                                    "aseguradora": d_aseg.strip().upper(),
-                                    "poliza": d_pol.strip().upper(),
-                                    "serie": d_serie.strip().upper(),
-                                    "color": d_color.strip().upper(),
-                                }
-                                if actualizar_chofer_nube(datos_sel.get("id"), payload_det):
-                                    st.success("Registro actualizado en edición detallada.")
-                                    time_module.sleep(0.5)
-                                    st.rerun()
+                pass_mod = st.text_input("Contrasena Maestra", type="password", key=f"pass_ec_{op_key}")
+                e_nombre = st.text_input("Nombre Completo", value=datos_sel.get("nombre", ""), key=f"en_ec_{op_key}")
+                e_eco = st.text_input("Numero Economico", value=datos_sel.get("eco", ""), key=f"ee_ec_{op_key}")
+                e_placas = st.text_input("Placas", value=datos_sel.get("placas", ""), key=f"ep_ec_{op_key}")
+                e_pol = st.text_input("Numero de Poliza", value=datos_sel.get("poliza", ""), key=f"epo_ec_{op_key}")
+                if st.button("Guardar cambios", key=f"btn_up_ec_{op_key}", type="primary"):
+                    if pass_mod != PASSWORDS.get(empresa_activa):
+                        st.error("Contrasena maestra incorrecta.")
+                    else:
+                        upd = dict(datos_sel)
+                        upd.update({"nombre": e_nombre.strip().upper(), "eco": e_eco.strip().upper(), "placas": e_placas.strip().upper(), "poliza": e_pol.strip().upper()})
+                        if actualizar_chofer_nube(datos_sel.get("id"), upd):
+                            st.success("Actualizado.")
+                            time_module.sleep(0.4)
+                            st.rerun()
