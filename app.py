@@ -671,6 +671,34 @@ def eliminar_chofer_nube(chofer_id):
             return False
     return False
 
+def construir_catalogo_unidades(catalogo_choferes):
+    unidades = []
+    vistas = set()
+    for c in catalogo_choferes:
+        eco = str(c.get("eco") or "S/N").strip().upper()
+        placas = str(c.get("placas") or "S/P").strip().upper()
+        serie = str(c.get("serie") or "S/N").strip().upper()
+        clave = (eco, placas, serie)
+        if clave in vistas:
+            continue
+        vistas.add(clave)
+        unidades.append({
+            "tipo_unidad_sat": c.get("tipo_unidad_sat", "Autotanque (Pipa)"),
+            "marca": c.get("marca", ""),
+            "eco": eco,
+            "capacidad_txt": c.get("capacidad_txt", "4,000 Lts"),
+            "capacidad_num": float(c.get("capacidad_num") or 0.0),
+            "cant_20": int(c.get("cant_20") or 0),
+            "cant_30": int(c.get("cant_30") or 0),
+            "placas": placas,
+            "aseguradora": c.get("aseguradora", "Qualitas"),
+            "poliza": c.get("poliza", ""),
+            "ruta": c.get("ruta", ""),
+            "serie": serie,
+            "color": c.get("color", "GRIS"),
+        })
+    return unidades
+
 auth_key = f"auth_{empresa_activa.lower()}"
 if auth_key not in st.session_state:
     st.session_state[auth_key] = False
@@ -1705,95 +1733,113 @@ elif accion == "Administrar Catalogo":
             sel_edit = st.selectbox("Seleccione al operador a modificar", options=nombres_edit, key="sel_op_edit_dyn")
             datos_sel = next((c for c in CATALOGO_CHOFERES_ACTIVO if c["nombre"] == sel_edit), None)
             if datos_sel:
-                tipo_actual_def = datos_sel.get("tipo_unidad_sat", "Autotanque (Pipa)")
-                if tipo_actual_def not in ["Autotanque (Pipa)", "Vehículo Repartidor (Cilindrera)"]:
-                    tipo_actual_def = "Autotanque (Pipa)"
+                pass_modificar = st.text_input("Contrasena Maestra para Autorizar Cambios / Eliminar", type="password", key=f"pass_mod_{sel_edit}")
 
-                ec1, ec2 = st.columns(2)
-                with ec1:
-                    e_nombre = st.text_input("Nombre Completo", value=datos_sel.get("nombre", ""), key=f"e_nombre_{sel_edit}")
-                    e_rfc = st.text_input("RFC", value=datos_sel.get("rfc", ""), key=f"e_rfc_{sel_edit}")
-                with ec2:
-                    idx_lic = 0 if datos_sel.get("tipo", "Estatal") == "Estatal" else 1
-                    e_tipo_lic = st.selectbox("Tipo Licencia", ["Estatal", "Federal"], index=idx_lic, key=f"e_tipo_lic_{sel_edit}")
-                    e_num_lic = st.text_input("Numero Licencia", value=datos_sel.get("licencia", ""), key=f"e_num_lic_{sel_edit}")
+                # 1. Chofer
+                with st.expander("1. Datos del chofer", expanded=True):
+                    ec1, ec2 = st.columns(2)
+                    with ec1:
+                        e_nombre = st.text_input("Nombre Completo", value=datos_sel.get("nombre", ""), key=f"e_nombre_{sel_edit}")
+                        e_rfc = st.text_input("RFC", value=datos_sel.get("rfc", ""), key=f"e_rfc_{sel_edit}")
+                    with ec2:
+                        idx_lic = 0 if datos_sel.get("tipo", "Estatal") == "Estatal" else 1
+                        e_tipo_lic = st.selectbox("Tipo Licencia", ["Estatal", "Federal"], index=idx_lic, key=f"e_tipo_lic_{sel_edit}")
+                        e_num_lic = st.text_input("Numero Licencia", value=datos_sel.get("licencia", ""), key=f"e_num_lic_{sel_edit}")
 
-                idx_uni = 0 if tipo_actual_def == "Autotanque (Pipa)" else 1
-                e_tipo_unidad = st.selectbox("Tipo de Unidad SAT", ["Autotanque (Pipa)", "Vehículo Repartidor (Cilindrera)"], index=idx_uni, key=f"e_tipo_unidad_{sel_edit}")
+                    col_btn_1, col_btn_2 = st.columns(2)
+                    with col_btn_1:
+                        if st.button("Guardar datos del chofer", key=f"btn_act_chofer_{sel_edit}", type="primary", use_container_width=True):
+                            if pass_modificar != PASSWORDS.get(empresa_activa):
+                                st.error("Contrasena maestra incorrecta.")
+                            else:
+                                datos_chofer_upd = {
+                                    "nombre": e_nombre.strip().upper(),
+                                    "rfc": e_rfc.strip().upper(),
+                                    "tipo": e_tipo_lic,
+                                    "licencia": e_num_lic.strip().upper(),
+                                    "tipo_unidad_sat": datos_sel.get("tipo_unidad_sat", "Autotanque (Pipa)"),
+                                    "eco": datos_sel.get("eco", ""),
+                                    "marca": datos_sel.get("marca", ""),
+                                    "capacidad_txt": datos_sel.get("capacidad_txt", ""),
+                                    "capacidad_num": float(datos_sel.get("capacidad_num") or 0.0),
+                                    "cant_20": int(datos_sel.get("cant_20") or 0),
+                                    "cant_30": int(datos_sel.get("cant_30") or 0),
+                                    "placas": datos_sel.get("placas", ""),
+                                    "aseguradora": datos_sel.get("aseguradora", "Qualitas"),
+                                    "poliza": datos_sel.get("poliza", ""),
+                                    "ruta": datos_sel.get("ruta", ""),
+                                    "serie": datos_sel.get("serie", "S/N"),
+                                    "color": datos_sel.get("color", "GRIS"),
+                                }
+                                if actualizar_chofer_nube(datos_sel.get("id"), datos_chofer_upd):
+                                    st.success(f"Datos del chofer actualizados para {e_nombre.strip().upper()}.")
+                                    time_module.sleep(0.5)
+                                    st.rerun()
+                    with col_btn_2:
+                        if st.button("Eliminar Operador", key=f"btn_del_{sel_edit}", type="secondary", use_container_width=True):
+                            if pass_modificar != PASSWORDS.get(empresa_activa):
+                                st.error("Contrasena maestra incorrecta.")
+                            else:
+                                if eliminar_chofer_nube(datos_sel.get("id") if datos_sel.get("id") else datos_sel.get("nombre")):
+                                    st.success(f"Operador {sel_edit} eliminado.")
+                                    st.rerun()
 
-                ec3, ec4 = st.columns(2)
-                with ec3:
-                    e_eco = st.text_input("Numero Economico", value=datos_sel.get("eco", ""), key=f"e_eco_{sel_edit}")
-                    e_marca = st.text_input("Marca / Modelo", value=datos_sel.get("marca", ""), key=f"e_marca_{sel_edit}")
-                with ec4:
-                    e_placas = st.text_input("Placas", value=datos_sel.get("placas", ""), key=f"e_placas_{sel_edit}")
+                # 2. Unidad o pipa asignada (checklist de selección rápida)
+                with st.expander("2. Unidad o pipa asignada", expanded=True):
+                    unidades_cat = construir_catalogo_unidades(CATALOGO_CHOFERES_ACTIVO)
+                    eco_actual = str(datos_sel.get("eco") or "S/N").strip().upper()
+                    placas_actual = str(datos_sel.get("placas") or "S/P").strip().upper()
+                    serie_actual = str(datos_sel.get("serie") or "S/N").strip().upper()
 
-                e_extra1, e_extra2 = st.columns(2)
-                with e_extra1:
-                    e_serie = st.text_input("Numero de Serie / VIN", value=datos_sel.get("serie", "S/N"), key=f"e_serie_{sel_edit}")
-                with e_extra2:
-                    e_color = st.text_input("Color de la Unidad", value=datos_sel.get("color", "GRIS"), key=f"e_color_{sel_edit}")
+                    idx_unidad_def = 0
+                    for i, u in enumerate(unidades_cat):
+                        if (u["eco"], u["placas"], u["serie"]) == (eco_actual, placas_actual, serie_actual):
+                            idx_unidad_def = i
+                            break
 
-                if e_tipo_unidad == "Autotanque (Pipa)":
-                    val_litros_init = float(datos_sel.get("capacidad_num", 4000.0)) or 4000.0
-                    e_litros = st.number_input("Capacidad Total (Litros)", min_value=0.0, value=val_litros_init, step=100.0, key=f"e_litros_{sel_edit}")
-                    e_cap_txt = f"{e_litros:,.0f} Lts"
-                    e_cap_num = float(e_litros)
-                    e_cant_20 = 0
-                    e_cant_30 = 0
-                else:
-                    val_20_init = int(datos_sel.get("cant_20", 19))
-                    val_30_init = int(datos_sel.get("cant_30", 9))
-                    ecc1, ecc2 = st.columns(2)
-                    with ecc1:
-                        e_cant_20 = st.number_input("Cantidad de Cilindros de 20 KG", min_value=0, value=val_20_init, step=1, key=f"e_cant20_{sel_edit}")
-                    with ecc2:
-                        e_cant_30 = st.number_input("Cantidad de Cilindros de 30 KG", min_value=0, value=val_30_init, step=1, key=f"e_cant30_{sel_edit}")
-                    e_cap_txt = f"{e_cant_20} de 20 kg y {e_cant_30} de 30 kg"
-                    e_cap_num = 0.0
-
-                ec5, ec6 = st.columns(2)
-                with ec5:
-                    e_aseg = st.text_input("Aseguradora", value=datos_sel.get("aseguradora", "Qualitas"), key=f"e_aseg_{sel_edit}")
-                    e_pol = st.text_input("Numero de Poliza", value=datos_sel.get("poliza", ""), key=f"e_pol_{sel_edit}")
-                with ec6:
-                    e_ruta = st.text_input("Zonas de Reparto / Ruta", value=datos_sel.get("ruta", ""), key=f"e_ruta_{sel_edit}")
-
-                pass_modificar = st.text_input("Contrasena Maestra para Guardar Cambios / Eliminar", type="password", key=f"pass_mod_{sel_edit}")
-                col_btn_1, col_btn_2 = st.columns(2)
-                with col_btn_1:
-                    if st.button("Actualizar Datos", key=f"btn_act_{sel_edit}", type="primary", use_container_width=True):
+                    etiquetas_u = [
+                        f"{u['eco']} | {u['placas']} | {u['marca']} ({u['capacidad_txt']})"
+                        for u in unidades_cat
+                    ]
+                    sel_u_idx = st.radio(
+                        "Marca la pipa o unidad que maneja (carga automática):",
+                        options=range(len(unidades_cat)),
+                        format_func=lambda i: f"☑ {etiquetas_u[i]}" if i == idx_unidad_def else f"☐ {etiquetas_u[i]}",
+                        index=idx_unidad_def,
+                        key=f"chk_unidad_op_{sel_edit}",
+                    )
+                    u_sel = unidades_cat[sel_u_idx]
+                    st.caption(
+                        f"SAT: {u_sel['tipo_unidad_sat']} | "
+                        f"Económico: {u_sel['eco']} | "
+                        f"Placas: {u_sel['placas']} | "
+                        f"Serie: {u_sel['serie']} | "
+                        f"Póliza: {u_sel['aseguradora']} {u_sel['poliza']}"
+                    )
+                    if st.button("Aplicar unidad al operador", key=f"btn_aplicar_u_{sel_edit}", type="primary", use_container_width=True):
                         if pass_modificar != PASSWORDS.get(empresa_activa):
                             st.error("Contrasena maestra incorrecta.")
                         else:
-                            datos_actualizados = {
-                                "nombre": e_nombre.strip().upper(),
-                                "rfc": e_rfc.strip().upper(),
-                                "tipo": e_tipo_lic,
-                                "licencia": e_num_lic.strip().upper(),
-                                "tipo_unidad_sat": e_tipo_unidad,
-                                "eco": e_eco.strip().upper(),
-                                "marca": e_marca.strip().upper(),
-                                "capacidad_txt": e_cap_txt,
-                                "capacidad_num": float(e_cap_num),
-                                "cant_20": int(e_cant_20),
-                                "cant_30": int(e_cant_30),
-                                "placas": e_placas.strip().upper(),
-                                "aseguradora": e_aseg.strip().upper(),
-                                "poliza": e_pol.strip().upper(),
-                                "ruta": e_ruta.strip(),
-                                "serie": e_serie.strip().upper(),
-                                "color": e_color.strip().upper()
+                            datos_unidad_upd = {
+                                "nombre": datos_sel.get("nombre", ""),
+                                "rfc": datos_sel.get("rfc", ""),
+                                "tipo": datos_sel.get("tipo", "Estatal"),
+                                "licencia": datos_sel.get("licencia", ""),
+                                "tipo_unidad_sat": u_sel["tipo_unidad_sat"],
+                                "eco": u_sel["eco"],
+                                "marca": u_sel["marca"],
+                                "capacidad_txt": u_sel["capacidad_txt"],
+                                "capacidad_num": float(u_sel["capacidad_num"]),
+                                "cant_20": int(u_sel["cant_20"]),
+                                "cant_30": int(u_sel["cant_30"]),
+                                "placas": u_sel["placas"],
+                                "aseguradora": u_sel["aseguradora"],
+                                "poliza": u_sel["poliza"],
+                                "ruta": u_sel["ruta"] or datos_sel.get("ruta", ""),
+                                "serie": u_sel["serie"],
+                                "color": u_sel["color"],
                             }
-                            if actualizar_chofer_nube(datos_sel.get("id"), datos_actualizados):
-                                st.success(f"Cambios guardados para {e_nombre.strip().upper()}.")
+                            if actualizar_chofer_nube(datos_sel.get("id"), datos_unidad_upd):
+                                st.success(f"Unidad {u_sel['eco']} asignada a {sel_edit}.")
                                 time_module.sleep(0.5)
-                                st.rerun()
-                with col_btn_2:
-                    if st.button("Eliminar Operador", key=f"btn_del_{sel_edit}", type="secondary", use_container_width=True):
-                        if pass_modificar != PASSWORDS.get(empresa_activa):
-                            st.error("Contrasena maestra incorrecta.")
-                        else:
-                            if eliminar_chofer_nube(datos_sel.get("id") if datos_sel.get("id") else datos_sel.get("nombre")):
-                                st.success(f"Operador {sel_edit} eliminado.")
                                 st.rerun()
