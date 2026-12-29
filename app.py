@@ -6,6 +6,7 @@ import os
 import zipfile
 import requests
 import tempfile
+import pandas as pd
 import streamlit as st
 
 try:
@@ -74,6 +75,13 @@ def requiere_vin_y_color(empresa: str, tipo_unidad_sat: str, eco: str, placas: s
         and es_pipa_grande_naupa(empresa, eco, placas)
     )
 
+def generar_excel_bytes(registros: list, nombre_hoja: str = "Datos") -> bytes:
+    df = pd.DataFrame(registros)
+    buffer = io.BytesIO()
+    with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+        df.to_excel(writer, index=False, sheet_name=nombre_hoja[:31])
+    return buffer.getvalue()
+
 SUPABASE_URL = "https://qikmlgbnwbdmuqziemia.supabase.co"
 SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpa21sZ2Jud2JkbXVxemllbWlhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1MTg0NzUsImV4cCI6MjEwODA5NDQ3NX0.s7J6uZxohN49BocGUwBqc02S7jZFbMOoeF9Om-DYTfQ"
 
@@ -87,369 +95,6 @@ def init_supabase():
     return None
 
 supabase = init_supabase()
-
-DEFAULT_CATALOGO_NAUPA = [
-    {
-        "id": 1,
-        "nombre": "ALFONSO GONZALEZ ORTIZ",
-        "tipo": "Federal",
-        "rfc": "GOOA900609TC5",
-        "licencia": "LFD00008878",
-        "tipo_unidad_sat": "Autotanque (Pipa)",
-        "marca": "STERLING",
-        "eco": "001",
-        "capacidad_txt": "12,900 Lts",
-        "capacidad_num": 12900.0,
-        "cant_20": 0,
-        "cant_30": 0,
-        "placas": "XF4354B",
-        "aseguradora": "Qualitas",
-        "poliza": "7150015853",
-        "ruta": "",
-        "serie": "2FZACHCS46AV28597",
-        "color": "GRIS"
-    },
-    {
-        "id": 2,
-        "nombre": "MARTIN GONZALEZ LEON",
-        "tipo": "Estatal",
-        "rfc": "GOLM751110157",
-        "licencia": "UB003RH9Z",
-        "tipo_unidad_sat": "Autotanque (Pipa)",
-        "marca": "CHRYSLER",
-        "eco": "005",
-        "capacidad_txt": "12,900 Lts",
-        "capacidad_num": 12900.0,
-        "cant_20": 0,
-        "cant_30": 0,
-        "placas": "XV0965A",
-        "aseguradora": "Qualitas",
-        "poliza": "7150014122",
-        "ruta": "",
-        "serie": "3ALACYCS7ABAS4691",
-        "color": "GRIS"
-    },
-    {
-        "id": 3,
-        "nombre": "MARCO ANTONIO ALVARADO DURAN",
-        "tipo": "Estatal",
-        "rfc": "AADM6906159J4",
-        "licencia": "MT123507",
-        "tipo_unidad_sat": "Autotanque (Pipa)",
-        "marca": "FREIGHTLINER M2 106 35K",
-        "eco": "AT20",
-        "capacidad_txt": "13,900 Lts",
-        "capacidad_num": 13900.0,
-        "cant_20": 0,
-        "cant_30": 0,
-        "placas": "XX2879A",
-        "aseguradora": "Qualitas",
-        "poliza": "7150014122",
-        "ruta": "",
-        "serie": "3ALACYCS6CDBS9001",
-        "color": "GRIS"
-    },
-    {
-        "id": 4,
-        "nombre": "ALFONSO GONZALEZ ORTIZ (24,000 LTS)",
-        "tipo": "Federal",
-        "rfc": "GOOA900609TC5",
-        "licencia": "LFD00008878",
-        "tipo_unidad_sat": "Autotanque (Pipa)",
-        "marca": "FREIGHTLINER M2 106 35K",
-        "eco": "004",
-        "capacidad_txt": "24,000 Lts",
-        "capacidad_num": 24000.0,
-        "cant_20": 0,
-        "cant_30": 0,
-        "placas": "18AF4Y",
-        "aseguradora": "Qualitas",
-        "poliza": "7150014491",
-        "ruta": "",
-        "serie": "3ALFCYCS6CDBF8855",
-        "color": "GRIS"
-    },
-    {
-        "id": 5,
-        "nombre": "RODRIGO LOPEZ ALCANTARA (NUEVA)",
-        "tipo": "Estatal",
-        "rfc": "LOAR9112225J2",
-        "licencia": "UB0CKN1S4",
-        "tipo_unidad_sat": "Autotanque (Pipa)",
-        "marca": "CHRYSLER RAM 4000",
-        "eco": "S/N",
-        "capacidad_txt": "4,000 Lts",
-        "capacidad_num": 4000.0,
-        "cant_20": 0,
-        "cant_30": 0,
-        "placas": "YB8729B",
-        "aseguradora": "Qualitas",
-        "poliza": "7150015855",
-        "ruta": "",
-        "serie": "S/N",
-        "color": "BLANCO"
-    },
-    {
-        "id": 6,
-        "nombre": "RODRIGO LOPEZ ALCANTARA",
-        "tipo": "Estatal",
-        "rfc": "LOAR9112225J2",
-        "licencia": "UB0CKN1S4",
-        "tipo_unidad_sat": "Autotanque (Pipa)",
-        "marca": "CS FORD F-500 CHASIS CABINA",
-        "eco": "9",
-        "capacidad_txt": "4,000 Lts",
-        "capacidad_num": 4000.0,
-        "cant_20": 0,
-        "cant_30": 0,
-        "placas": "XU91794",
-        "aseguradora": "Qualitas",
-        "poliza": "7150015083",
-        "ruta": "Perote, Jalacingo, Orilla del Monte y San Juan",
-        "serie": "S/N",
-        "color": "BLANCO"
-    },
-    {
-        "id": 7,
-        "nombre": "HERACLIO ARMANDO MACHUCA SILVA",
-        "tipo": "Estatal",
-        "rfc": "MASH580804",
-        "licencia": "UB003R85C",
-        "tipo_unidad_sat": "Autotanque (Pipa)",
-        "marca": "CHRYSLER RAM 4000",
-        "eco": "5",
-        "capacidad_txt": "4,000 Lts",
-        "capacidad_num": 4000.0,
-        "cant_20": 0,
-        "cant_30": 0,
-        "placas": "XF4338B",
-        "aseguradora": "Qualitas",
-        "poliza": "7150013784",
-        "ruta": "Perote, Alchichica, Sierra de Agua, Molinos, Tenextepec, Magueyitos, Los Antos",
-        "serie": "S/N",
-        "color": "BLANCO"
-    },
-    {
-        "id": 8,
-        "nombre": "CARLOS GONZALEZ ORTIZ",
-        "tipo": "Estatal",
-        "rfc": "GOOC820603QN0",
-        "licencia": "UB0N3KX2K",
-        "tipo_unidad_sat": "Autotanque (Pipa)",
-        "marca": "CHEVROLET SILVERADO",
-        "eco": "6",
-        "capacidad_txt": "4,500 Lts",
-        "capacidad_num": 4500.0,
-        "cant_20": 0,
-        "cant_30": 0,
-        "placas": "XT4418B",
-        "aseguradora": "Qualitas",
-        "poliza": "7150015633",
-        "ruta": "Perote, Libertad, Madero, Villa Aldama y Tenextepec",
-        "serie": "S/N",
-        "color": "BLANCO"
-    },
-    {
-        "id": 9,
-        "nombre": "PORFIRIO HERNANDEZ CAMPUZANO",
-        "tipo": "Estatal",
-        "rfc": "HECP8606053H1",
-        "licencia": "UBOCKQOY4",
-        "tipo_unidad_sat": "Autotanque (Pipa)",
-        "marca": "CS CHRYSLER RAM 4000 5.7L",
-        "eco": "23",
-        "capacidad_txt": "4,000 Lts",
-        "capacidad_num": 4000.0,
-        "cant_20": 0,
-        "cant_30": 0,
-        "placas": "YB8730B",
-        "aseguradora": "Qualitas",
-        "poliza": "7150013987",
-        "ruta": "Perote, Sierra de agua, Madero, Tenextepec y alrededores",
-        "serie": "S/N",
-        "color": "BLANCO"
-    },
-    {
-        "id": 10,
-        "nombre": "DAVID EUGENIO ROMERO",
-        "tipo": "Estatal",
-        "rfc": "EURD970221PQ0",
-        "licencia": "UB0N3KQAQ",
-        "tipo_unidad_sat": "Autotanque (Pipa)",
-        "marca": "CHRYSLER RAM 4000",
-        "eco": "3",
-        "capacidad_txt": "4,000 Lts",
-        "capacidad_num": 4000.0,
-        "cant_20": 0,
-        "cant_30": 0,
-        "placas": "XP3908B",
-        "aseguradora": "Qualitas",
-        "poliza": "7150015604",
-        "ruta": "Perote, Las Vigas, La Joya, Banderilla, San Miguel, El Fresno, Xalapa, Alchichica",
-        "serie": "S/N",
-        "color": "BLANCO"
-    },
-    {
-        "id": 11,
-        "nombre": "JOSE EUGENIO ROMERO",
-        "tipo": "Estatal",
-        "rfc": "EURJ040215KN5",
-        "licencia": "UBOCKUCUH",
-        "tipo_unidad_sat": "Autotanque (Pipa)",
-        "marca": "CS FORD F-350 CHASIS CABINA",
-        "eco": "10",
-        "capacidad_txt": "4,000 Lts",
-        "capacidad_num": 4000.0,
-        "cant_20": 0,
-        "cant_30": 0,
-        "placas": "XX9342A",
-        "aseguradora": "Qualitas",
-        "poliza": "7150014152",
-        "ruta": "Totalco, Alchichica, Sarabia, Tepeyahualco, Perote",
-        "serie": "S/N",
-        "color": "BLANCO"
-    },
-    {
-        "id": 12,
-        "nombre": "JUAN ADRIAN MOTA MARTINEZ",
-        "tipo": "Estatal",
-        "rfc": "MOMJ961029UJ0",
-        "licencia": "UB0N3KZ7D",
-        "tipo_unidad_sat": "Vehículo Repartidor (Cilindrera)",
-        "marca": "TOYOTA HILUX",
-        "eco": "CILINDRERA 7",
-        "capacidad_txt": "19 de 20 kg y 9 de 30 kg",
-        "capacidad_num": 0.0,
-        "cant_20": 19,
-        "cant_30": 9,
-        "placas": "XP4212B",
-        "aseguradora": "GNP SEGUROS",
-        "poliza": "TFSM0003070351",
-        "ruta": "Perote, Madero, Molinos",
-        "serie": "S/N",
-        "color": "BLANCO"
-    },
-    {
-        "id": 13,
-        "nombre": "JOSÉ CALIXTO ISAEL MACHUCA ORTEGA",
-        "tipo": "Estatal",
-        "rfc": "MAOC681114US7",
-        "licencia": "UB0N3LEMC",
-        "tipo_unidad_sat": "Vehículo Repartidor (Cilindrera)",
-        "marca": "TOYOTA HILUX",
-        "eco": "CILINDRERA 17",
-        "capacidad_txt": "13 de 20 kg y 9 de 30 kg",
-        "capacidad_num": 0.0,
-        "cant_20": 13,
-        "cant_30": 9,
-        "placas": "XP4211B",
-        "aseguradora": "GNP SEGUROS",
-        "poliza": "TFSM000307346",
-        "ruta": "La joya, Las vigas, Cruz blanca, El cajete",
-        "serie": "S/N",
-        "color": "BLANCO"
-    },
-    {
-        "id": 14,
-        "nombre": "SAUL UBIRACI GALLARDO",
-        "tipo": "Estatal",
-        "rfc": "GAHS570419GB2",
-        "licencia": "UB0N3L5GY",
-        "tipo_unidad_sat": "Vehículo Repartidor (Cilindrera)",
-        "marca": "TOYOTA HILUX",
-        "eco": "CILINDRERA 3",
-        "capacidad_txt": "17 de 20 kg y 4 de 30 kg",
-        "capacidad_num": 0.0,
-        "cant_20": 17,
-        "cant_30": 4,
-        "placas": "XX2756A",
-        "aseguradora": "AXA",
-        "poliza": "YBJ006730000",
-        "ruta": "Guadalupe Victoria y alrededores",
-        "serie": "S/N",
-        "color": "BLANCO"
-    },
-    {
-        "id": 15,
-        "nombre": "ROSENDO SESENA HERNANDEZ",
-        "tipo": "Estatal",
-        "rfc": "SEHR690624115",
-        "licencia": "UBOCKMSYG",
-        "tipo_unidad_sat": "Vehículo Repartidor (Cilindrera)",
-        "marca": "TOYOTA HILUX",
-        "eco": "CILINDRERA 6",
-        "capacidad_txt": "19 de 20 kg y 5 de 30 kg",
-        "capacidad_num": 0.0,
-        "cant_20": 19,
-        "cant_30": 5,
-        "placas": "XX2755A",
-        "aseguradora": "QUALITAS",
-        "poliza": "7150013591",
-        "ruta": "Totalco y Alchichica",
-        "serie": "S/N",
-        "color": "BLANCO"
-    },
-    {
-        "id": 16,
-        "nombre": "JOSE ARMANDO HERNANDEZ MIRANDA",
-        "tipo": "Estatal",
-        "rfc": "HEMA970620NI4",
-        "licencia": "UB0N3BE6L",
-        "tipo_unidad_sat": "Vehículo Repartidor (Cilindrera)",
-        "marca": "TOYOTA HILUX 2 PUERTAS",
-        "eco": "CILINDRERA 16",
-        "capacidad_txt": "19 de 20 kg y 12 de 30 kg",
-        "capacidad_num": 0.0,
-        "cant_20": 19,
-        "cant_30": 12,
-        "placas": "XH8078B",
-        "aseguradora": "QUALITAS",
-        "poliza": "7150013816",
-        "ruta": "Altotonga y alrededores",
-        "serie": "S/N",
-        "color": "BLANCO"
-    },
-    {
-        "id": 17,
-        "nombre": "JORGE ALFONSO SERRANO CORTINA (SAN MIGUEL)",
-        "tipo": "Estatal",
-        "rfc": "SECJ9201067D4",
-        "licencia": "UA033PVAN",
-        "tipo_unidad_sat": "Vehículo Repartidor (Cilindrera)",
-        "marca": "TOYOTA HILUX",
-        "eco": "CILINDRERA 8",
-        "capacidad_txt": "10 de 20 kg y 10 de 30 kg",
-        "capacidad_num": 0.0,
-        "cant_20": 10,
-        "cant_30": 10,
-        "placas": "XH8079B",
-        "aseguradora": "QUALITAS",
-        "poliza": "7150015084",
-        "ruta": "San Miguel, Tlacolula, El fresno",
-        "serie": "S/N",
-        "color": "BLANCO"
-    },
-    {
-        "id": 18,
-        "nombre": "JUAN MANUEL GOMEZ ROMANO",
-        "tipo": "Estatal",
-        "rfc": "GORJ770118QN3",
-        "licencia": "UB0CKLQFG",
-        "tipo_unidad_sat": "Autotanque (Pipa)",
-        "marca": "CHEVROLET",
-        "eco": "PIPA 30",
-        "capacidad_txt": "4,000 Lts",
-        "capacidad_num": 4000.0,
-        "cant_20": 0,
-        "cant_30": 0,
-        "placas": "HF7916B",
-        "aseguradora": "Qualitas",
-        "poliza": "7150015000",
-        "ruta": "Altotonga y sus alrededores, Veracruz",
-        "serie": "S/N",
-        "color": "BLANCO"
-    }
-]
 
 DEFAULT_CATALOGO_ECONO = [
     {
@@ -1705,6 +1350,39 @@ elif accion == "Historial de Documentos":
             st.warning("No se encontraron cartas con los filtros seleccionados.")
         else:
             st.write(f"Mostrando {len(cartas_filtradas)} registro(s):")
+            filas_excel_hist = [
+                {
+                    "Folio": c.get("folio", ""),
+                    "Fecha Registro": c.get("fecha_registro", ""),
+                    "Empresa": empresa_activa,
+                    "Chofer": c.get("nombre_chofer", ""),
+                    "RFC Chofer": c.get("rfc_chofer", ""),
+                    "Tipo Licencia": c.get("tipo_licencia", ""),
+                    "Num Licencia": c.get("num_licencia", ""),
+                    "Tipo Unidad": c.get("tipo_unidad", ""),
+                    "No. Eco": c.get("eco_unidad", ""),
+                    "Placas": c.get("placas", ""),
+                    "Marca / Modelo": c.get("marca_modelo", ""),
+                    "Capacidad": c.get("capacidad", ""),
+                    "Aseguradora": c.get("aseguradora", ""),
+                    "Poliza": c.get("num_poliza", ""),
+                    "Origen": c.get("nombre_origen", ""),
+                    "Fecha Salida": c.get("fecha_salida", ""),
+                    "Destino": c.get("dir_destino", "") or c.get("nombre_destino", ""),
+                    "Fecha Llegada": c.get("fecha_llegada", ""),
+                    "Cantidad": c.get("cantidad_mercancia", ""),
+                    "Unidad SAT": c.get("clave_unidad_sat", ""),
+                    "Peso": c.get("peso_mercancia", ""),
+                }
+                for c in cartas_filtradas
+            ]
+            st.download_button(
+                label="Exportar historial a Excel",
+                data=generar_excel_bytes(filas_excel_hist, f"Historial_{empresa_activa}"),
+                file_name=f"Historial_Cartas_Porte_{empresa_activa}_{ahora_mx.strftime('%Y%m%d')}.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                key=f"dl_xlsx_hist_{empresa_activa}",
+            )
             for idx, carta in enumerate(cartas_filtradas):
                 with st.container(border=True):
                     col_h1, col_h2, col_h3 = st.columns([3, 3, 2])
@@ -1760,7 +1438,8 @@ elif accion == "Catalogo":
     st.write("Tablas separadas para Pipas y Cilindreras, y para Choferes (con asignacion/desasignacion).")
     st.markdown("---")
 
-    pass_cat = st.text_input("Contrasena Maestra para Guardar / Modificar / Eliminar", type="password", key="pass_cat_naupa")
+    if st.session_state.get("cat_msg_ok"):
+        st.success(st.session_state.pop("cat_msg_ok"))
 
     tab_unidades, tab_choferes = st.tabs(["Pipas y cilindreras", "Choferes"])
 
@@ -1805,6 +1484,30 @@ elif accion == "Catalogo":
             hide_index=True,
         )
 
+        filas_excel_unidades = [
+            {
+                "Categoria": u.get("categoria", ""),
+                "No. Eco": u.get("eco", ""),
+                "Placas": u.get("placas", ""),
+                "Marca / Modelo": u.get("marca", ""),
+                "Tipo Unidad SAT": u.get("tipo_unidad_sat", ""),
+                "Capacidad": u.get("capacidad_txt", ""),
+                "Aseguradora": u.get("aseguradora", ""),
+                "Poliza": u.get("poliza", ""),
+                "Serie / VIN": u.get("serie", "S/N"),
+                "Color": u.get("color", "BLANCO"),
+                "Chofer asignado": u.get("chofer_asignado", "Sin asignar"),
+            }
+            for u in unidades_filtradas
+        ]
+        st.download_button(
+            label="Exportar unidades a Excel",
+            data=generar_excel_bytes(filas_excel_unidades, "Unidades_NAUPAGAS"),
+            file_name=f"Catalogo_Unidades_NAUPAGAS_{ahora_mx.strftime('%Y%m%d')}.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            key="dl_xlsx_unidades_naupa",
+        )
+
         with st.expander("Agregar nueva pipa o cilindrera", expanded=False):
             u_c1, u_c2, u_c3 = st.columns(3)
             with u_c1:
@@ -1843,8 +1546,8 @@ elif accion == "Catalogo":
 
             nu_ch = st.selectbox("Chofer asignado inicial", nombres_choferes_lista, key="nu_ch")
             if st.button("Guardar unidad", key="btn_add_u_naupa", type="primary"):
-                if pass_cat != PASSWORDS["NAUPAGAS"]:
-                    st.error("Contrasena maestra incorrecta.")
+                if st.session_state.get("pass_cat_naupa", "") != PASSWORDS["NAUPAGAS"]:
+                    st.error("Contrasena maestra incorrecta. Ingresala al final de la pagina.")
                 elif not nu_eco or not nu_placas:
                     st.warning("Completa No. Eco y Placas.")
                 else:
@@ -1864,7 +1567,7 @@ elif accion == "Catalogo":
                         "color": nu_color.strip().upper(),
                         "chofer_asignado": nu_ch,
                     })
-                    st.success("Unidad agregada al catalogo de NAUPAGAS.")
+                    st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
                     st.rerun()
 
         if unidades_naupa:
@@ -1920,8 +1623,8 @@ elif accion == "Catalogo":
                 b_u1, b_u2 = st.columns([3, 1])
                 with b_u1:
                     if st.button("Guardar cambios de unidad", key=f"btn_upd_u_{uk}", type="primary", use_container_width=True):
-                        if pass_cat != PASSWORDS["NAUPAGAS"]:
-                            st.error("Contrasena maestra incorrecta.")
+                        if st.session_state.get("pass_cat_naupa", "") != PASSWORDS["NAUPAGAS"]:
+                            st.error("Contrasena maestra incorrecta. Ingresala al final de la pagina.")
                         else:
                             actualizar_unidad_naupa(uk, {
                                 "categoria": eu_cat,
@@ -1939,15 +1642,15 @@ elif accion == "Catalogo":
                                 "color": eu_color.strip().upper(),
                                 "chofer_asignado": eu_ch,
                             })
-                            st.success("Unidad actualizada.")
+                            st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
                             st.rerun()
                 with b_u2:
                     if st.button("Eliminar unidad", key=f"btn_del_u_{uk}", use_container_width=True):
-                        if pass_cat != PASSWORDS["NAUPAGAS"]:
-                            st.error("Contrasena maestra incorrecta.")
+                        if st.session_state.get("pass_cat_naupa", "") != PASSWORDS["NAUPAGAS"]:
+                            st.error("Contrasena maestra incorrecta. Ingresala al final de la pagina.")
                         else:
                             eliminar_unidad_naupa(uk)
-                            st.success("Unidad eliminada.")
+                            st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
                             st.rerun()
 
     with tab_choferes:
@@ -1967,6 +1670,24 @@ elif accion == "Catalogo":
             hide_index=True,
         )
 
+        filas_excel_choferes = [
+            {
+                "Nombre Completo": c.get("nombre", ""),
+                "RFC": c.get("rfc", ""),
+                "Tipo Licencia": c.get("tipo", ""),
+                "Numero Licencia": c.get("licencia", ""),
+                "Ruta": c.get("ruta", ""),
+            }
+            for c in choferes_naupa
+        ]
+        st.download_button(
+            label="Exportar choferes a Excel",
+            data=generar_excel_bytes(filas_excel_choferes, "Choferes_NAUPAGAS"),
+            file_name=f"Catalogo_Choferes_NAUPAGAS_{ahora_mx.strftime('%Y%m%d')}.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            key="dl_xlsx_choferes_naupa",
+        )
+
         with st.expander("Agregar nuevo chofer", expanded=False):
             nc1, nc2 = st.columns(2)
             with nc1:
@@ -1977,8 +1698,8 @@ elif accion == "Catalogo":
                 nc_lic = st.text_input("Numero Licencia", key="nc_lic")
             nc_rut = st.text_input("Ruta", key="nc_rut")
             if st.button("Guardar chofer", key="btn_add_ch_naupa", type="primary"):
-                if pass_cat != PASSWORDS["NAUPAGAS"]:
-                    st.error("Contrasena maestra incorrecta.")
+                if st.session_state.get("pass_cat_naupa", "") != PASSWORDS["NAUPAGAS"]:
+                    st.error("Contrasena maestra incorrecta. Ingresala al final de la pagina.")
                 elif not nc_nom:
                     st.warning("Ingresa el nombre del chofer.")
                 else:
@@ -1989,7 +1710,7 @@ elif accion == "Catalogo":
                         "licencia": nc_lic,
                         "ruta": nc_rut,
                     })
-                    st.success("Chofer agregado.")
+                    st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
                     st.rerun()
 
         if choferes_naupa:
@@ -2015,8 +1736,8 @@ elif accion == "Catalogo":
                 bc1, bc2 = st.columns([3, 1])
                 with bc1:
                     if st.button("Guardar cambios de chofer", key=f"btn_upd_ch_{ck}", type="primary", use_container_width=True):
-                        if pass_cat != PASSWORDS["NAUPAGAS"]:
-                            st.error("Contrasena maestra incorrecta.")
+                        if st.session_state.get("pass_cat_naupa", "") != PASSWORDS["NAUPAGAS"]:
+                            st.error("Contrasena maestra incorrecta. Ingresala al final de la pagina.")
                         else:
                             nombre_anterior = c_edit.get("nombre")
                             nuevo_nombre = ec_nom.strip().upper()
@@ -2031,19 +1752,25 @@ elif accion == "Catalogo":
                                 for u in st.session_state.naupa_unidades_p1:
                                     if u.get("chofer_asignado") == nombre_anterior:
                                         u["chofer_asignado"] = nuevo_nombre
-                            st.success("Chofer actualizado.")
+                            st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
                             st.rerun()
                 with bc2:
                     if st.button("Eliminar chofer", key=f"btn_del_ch_{ck}", use_container_width=True):
-                        if pass_cat != PASSWORDS["NAUPAGAS"]:
-                            st.error("Contrasena maestra incorrecta.")
+                        if st.session_state.get("pass_cat_naupa", "") != PASSWORDS["NAUPAGAS"]:
+                            st.error("Contrasena maestra incorrecta. Ingresala al final de la pagina.")
                         else:
                             eliminar_chofer_nube(ck)
-                            st.success("Chofer eliminado y unidades desasignadas.")
+                            st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
                             st.rerun()
 
+    st.markdown("---")
+    st.text_input(
+        "Contrasena Maestra para Guardar / Modificar / Eliminar",
+        type="password",
+        key="pass_cat_naupa"
+    )
+
 elif accion == "Administrar Catalogo":
-    # Entorno ECONOGAS intacto
     st.title(f"{empresa_activa} - Administracion de Choferes y Unidades")
     st.write("Agrega, edita o elimina operadores del catalogo con total seguridad.")
     st.markdown("---")
