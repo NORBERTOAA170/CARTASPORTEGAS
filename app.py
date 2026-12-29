@@ -201,6 +201,64 @@ UNIDADES_INICIALES_NAUPA = [
     {"id": 118, "categoria": "Cilindrera", "tipo_unidad_sat": "Vehículo Repartidor (Cilindrera)", "eco": "CILINDRERA 8", "placas": "XH8079B", "marca": "TOYOTA HILUX", "capacidad_txt": "10 de 20 kg y 10 de 30 kg", "capacidad_num": 0.0, "cant_20": 10, "cant_30": 10, "aseguradora": "QUALITAS", "poliza": "7150015084", "serie": "S/N", "color": "BLANCO", "chofer_asignado": "JORGE ALFONSO SERRANO CORTINA (SAN MIGUEL)"},
 ]
 
+def cargar_naupa_desde_supabase():
+    choferes_db = []
+    unidades_db = []
+    if supabase is not None:
+        try:
+            res_ch = supabase.table("choferes_naupagas").select("*").order("id", desc=False).execute()
+            if res_ch.data and len(res_ch.data) > 0:
+                choferes_db = res_ch.data
+            else:
+                seed_ch = [
+                    {
+                        "nombre": c["nombre"],
+                        "tipo": c.get("tipo", "Estatal"),
+                        "rfc": c.get("rfc", ""),
+                        "licencia": c.get("licencia", ""),
+                        "ruta": c.get("ruta", ""),
+                    }
+                    for c in CHOFERES_MANTENIDOS_NAUPA
+                ]
+                ins_ch = supabase.table("choferes_naupagas").insert(seed_ch).execute()
+                choferes_db = ins_ch.data if ins_ch.data else [dict(c) for c in CHOFERES_MANTENIDOS_NAUPA]
+        except Exception:
+            choferes_db = [dict(c) for c in CHOFERES_MANTENIDOS_NAUPA]
+
+        try:
+            res_u = supabase.table("unidades_naupagas").select("*").order("id", desc=False).execute()
+            if res_u.data and len(res_u.data) > 0:
+                unidades_db = res_u.data
+            else:
+                seed_u = [
+                    {
+                        "categoria": u.get("categoria", "Pipa"),
+                        "tipo_unidad_sat": u.get("tipo_unidad_sat", "Autotanque (Pipa)"),
+                        "eco": u.get("eco", "S/N"),
+                        "placas": u.get("placas", ""),
+                        "marca": u.get("marca", ""),
+                        "capacidad_txt": u.get("capacidad_txt", "4,000 Lts"),
+                        "capacidad_num": float(u.get("capacidad_num") or 0.0),
+                        "cant_20": int(u.get("cant_20") or 0),
+                        "cant_30": int(u.get("cant_30") or 0),
+                        "aseguradora": u.get("aseguradora", "Qualitas"),
+                        "poliza": u.get("poliza", ""),
+                        "serie": u.get("serie", "S/N"),
+                        "color": u.get("color", "BLANCO"),
+                        "chofer_asignado": u.get("chofer_asignado", "Sin asignar"),
+                    }
+                    for u in UNIDADES_INICIALES_NAUPA
+                ]
+                ins_u = supabase.table("unidades_naupagas").insert(seed_u).execute()
+                unidades_db = ins_u.data if ins_u.data else [dict(u) for u in UNIDADES_INICIALES_NAUPA]
+        except Exception:
+            unidades_db = [dict(u) for u in UNIDADES_INICIALES_NAUPA]
+    else:
+        choferes_db = [dict(c) for c in CHOFERES_MANTENIDOS_NAUPA]
+        unidades_db = [dict(u) for u in UNIDADES_INICIALES_NAUPA]
+
+    return choferes_db, unidades_db
+
 if "empresa_activa" not in st.session_state:
     st.session_state.empresa_activa = "NAUPAGAS"
 
@@ -212,11 +270,10 @@ if f"historial_local_{empresa_activa.lower()}" not in st.session_state:
 if f"folio_local_{empresa_activa.lower()}" not in st.session_state:
     st.session_state[f"folio_local_{empresa_activa.lower()}"] = 109
 
-if "naupa_choferes_p1" not in st.session_state:
-    st.session_state.naupa_choferes_p1 = [dict(c) for c in CHOFERES_MANTENIDOS_NAUPA]
-
-if "naupa_unidades_p1" not in st.session_state:
-    st.session_state.naupa_unidades_p1 = [dict(u) for u in UNIDADES_INICIALES_NAUPA]
+if "naupa_choferes_p1" not in st.session_state or "naupa_unidades_p1" not in st.session_state:
+    ch_init, u_init = cargar_naupa_desde_supabase()
+    st.session_state.naupa_choferes_p1 = ch_init
+    st.session_state.naupa_unidades_p1 = u_init
 
 def obtener_siguiente_folio_nube():
     tabla_folio = "folios_naupagas" if empresa_activa == "NAUPAGAS" else "folios_econogas"
@@ -364,15 +421,25 @@ def cargar_catalogo_nube():
 
 def guardar_chofer_nube(datos):
     if empresa_activa == "NAUPAGAS":
-        nuevo_id = max([int(c.get("id") or 0) for c in st.session_state.naupa_choferes_p1] + [0]) + 1
-        st.session_state.naupa_choferes_p1.append({
-            "id": nuevo_id,
+        payload = {
             "nombre": datos.get("nombre", "").strip().upper(),
             "tipo": datos.get("tipo", "Estatal"),
             "rfc": datos.get("rfc", "").strip().upper(),
             "licencia": datos.get("licencia", "").strip().upper(),
             "ruta": datos.get("ruta", "").strip(),
-        })
+        }
+        if supabase is not None:
+            try:
+                res = supabase.table("choferes_naupagas").insert(payload).execute()
+                if res.data:
+                    st.session_state.naupa_choferes_p1.append(res.data[0])
+                    return True
+            except Exception as e:
+                st.error(f"Error al guardar chofer en Supabase: {e}")
+                return False
+        nuevo_id = max([int(c.get("id") or 0) for c in st.session_state.naupa_choferes_p1] + [0]) + 1
+        payload["id"] = nuevo_id
+        st.session_state.naupa_choferes_p1.append(payload)
         return True
 
     tabla_cat = "catalogo_choferes_econogas"
@@ -387,15 +454,34 @@ def guardar_chofer_nube(datos):
 
 def actualizar_chofer_nube(chofer_id, datos):
     if empresa_activa == "NAUPAGAS":
+        payload = {
+            "nombre": datos.get("nombre", "").strip().upper(),
+            "tipo": datos.get("tipo", "Estatal"),
+            "rfc": datos.get("rfc", "").strip().upper(),
+            "licencia": datos.get("licencia", "").strip().upper(),
+            "ruta": datos.get("ruta", "").strip(),
+        }
+        if supabase is not None:
+            try:
+                supabase.table("choferes_naupagas").update(payload).eq("id", chofer_id).execute()
+            except Exception as e:
+                st.error(f"Error al actualizar chofer en Supabase: {e}")
+                return False
         for c in st.session_state.naupa_choferes_p1:
-            if c.get("id") == chofer_id or c.get("nombre") == datos.get("nombre"):
-                c.update({
-                    "nombre": datos.get("nombre", c.get("nombre")),
-                    "tipo": datos.get("tipo", c.get("tipo")),
-                    "rfc": datos.get("rfc", c.get("rfc")),
-                    "licencia": datos.get("licencia", c.get("licencia")),
-                    "ruta": datos.get("ruta", c.get("ruta")),
-                })
+            if c.get("id") == chofer_id:
+                nombre_anterior = c.get("nombre")
+                c.update(payload)
+                if nombre_anterior and nombre_anterior != payload["nombre"]:
+                    for u in st.session_state.naupa_unidades_p1:
+                        if u.get("chofer_asignado") == nombre_anterior:
+                            u["chofer_asignado"] = payload["nombre"]
+                            if supabase is not None:
+                                try:
+                                    supabase.table("unidades_naupagas").update(
+                                        {"chofer_asignado": payload["nombre"]}
+                                    ).eq("id", u["id"]).execute()
+                                except Exception:
+                                    pass
                 return True
         return False
 
@@ -415,6 +501,12 @@ def actualizar_chofer_nube(chofer_id, datos):
 
 def eliminar_chofer_nube(chofer_id):
     if empresa_activa == "NAUPAGAS":
+        if supabase is not None:
+            try:
+                supabase.table("choferes_naupagas").delete().eq("id", chofer_id).execute()
+            except Exception as e:
+                st.error(f"Error al eliminar chofer en Supabase: {e}")
+                return False
         eliminado = None
         restantes = []
         for c in st.session_state.naupa_choferes_p1:
@@ -427,6 +519,13 @@ def eliminar_chofer_nube(chofer_id):
             for u in st.session_state.naupa_unidades_p1:
                 if u.get("chofer_asignado") == eliminado:
                     u["chofer_asignado"] = "Sin asignar"
+                    if supabase is not None:
+                        try:
+                            supabase.table("unidades_naupagas").update(
+                                {"chofer_asignado": "Sin asignar"}
+                            ).eq("id", u["id"]).execute()
+                        except Exception:
+                            pass
         return True
 
     tabla_cat = "catalogo_choferes_econogas"
@@ -443,14 +542,29 @@ def eliminar_chofer_nube(chofer_id):
     return False
 
 def guardar_unidad_naupa(datos):
-    nuevo_id = max([int(u.get("id") or 100) for u in st.session_state.naupa_unidades_p1] + [100]) + 1
     registro = dict(datos)
-    registro["id"] = nuevo_id
     registro.setdefault("chofer_asignado", "Sin asignar")
+    if supabase is not None:
+        try:
+            res = supabase.table("unidades_naupagas").insert(registro).execute()
+            if res.data:
+                st.session_state.naupa_unidades_p1.append(res.data[0])
+                return True
+        except Exception as e:
+            st.error(f"Error al guardar unidad en Supabase: {e}")
+            return False
+    nuevo_id = max([int(u.get("id") or 100) for u in st.session_state.naupa_unidades_p1] + [100]) + 1
+    registro["id"] = nuevo_id
     st.session_state.naupa_unidades_p1.append(registro)
     return True
 
 def actualizar_unidad_naupa(unidad_id, datos):
+    if supabase is not None:
+        try:
+            supabase.table("unidades_naupagas").update(datos).eq("id", unidad_id).execute()
+        except Exception as e:
+            st.error(f"Error al actualizar unidad en Supabase: {e}")
+            return False
     for u in st.session_state.naupa_unidades_p1:
         if u.get("id") == unidad_id:
             u.update(datos)
@@ -458,6 +572,12 @@ def actualizar_unidad_naupa(unidad_id, datos):
     return False
 
 def eliminar_unidad_naupa(unidad_id):
+    if supabase is not None:
+        try:
+            supabase.table("unidades_naupagas").delete().eq("id", unidad_id).execute()
+        except Exception as e:
+            st.error(f"Error al eliminar unidad en Supabase: {e}")
+            return False
     st.session_state.naupa_unidades_p1 = [
         u for u in st.session_state.naupa_unidades_p1 if u.get("id") != unidad_id
     ]
@@ -1551,7 +1671,7 @@ elif accion == "Catalogo":
                 elif not nu_eco or not nu_placas:
                     st.warning("Completa No. Eco y Placas.")
                 else:
-                    guardar_unidad_naupa({
+                    if guardar_unidad_naupa({
                         "categoria": nu_cat,
                         "tipo_unidad_sat": nu_sat,
                         "eco": nu_eco.strip().upper(),
@@ -1566,9 +1686,9 @@ elif accion == "Catalogo":
                         "serie": nu_serie.strip().upper(),
                         "color": nu_color.strip().upper(),
                         "chofer_asignado": nu_ch,
-                    })
-                    st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
-                    st.rerun()
+                    }):
+                        st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
+                        st.rerun()
 
         if unidades_naupa:
             st.markdown("### Editar o asignar/desasignar unidad")
@@ -1626,7 +1746,7 @@ elif accion == "Catalogo":
                         if st.session_state.get("pass_cat_naupa", "") != PASSWORDS["NAUPAGAS"]:
                             st.error("Contrasena maestra incorrecta. Ingresala al final de la pagina.")
                         else:
-                            actualizar_unidad_naupa(uk, {
+                            if actualizar_unidad_naupa(uk, {
                                 "categoria": eu_cat,
                                 "tipo_unidad_sat": eu_sat,
                                 "eco": eu_eco.strip().upper(),
@@ -1641,17 +1761,17 @@ elif accion == "Catalogo":
                                 "serie": eu_serie.strip().upper(),
                                 "color": eu_color.strip().upper(),
                                 "chofer_asignado": eu_ch,
-                            })
-                            st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
-                            st.rerun()
+                            }):
+                                st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
+                                st.rerun()
                 with b_u2:
                     if st.button("Eliminar unidad", key=f"btn_del_u_{uk}", use_container_width=True):
                         if st.session_state.get("pass_cat_naupa", "") != PASSWORDS["NAUPAGAS"]:
                             st.error("Contrasena maestra incorrecta. Ingresala al final de la pagina.")
                         else:
-                            eliminar_unidad_naupa(uk)
-                            st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
-                            st.rerun()
+                            if eliminar_unidad_naupa(uk):
+                                st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
+                                st.rerun()
 
     with tab_choferes:
         choferes_naupa = st.session_state.naupa_choferes_p1
@@ -1703,15 +1823,15 @@ elif accion == "Catalogo":
                 elif not nc_nom:
                     st.warning("Ingresa el nombre del chofer.")
                 else:
-                    guardar_chofer_nube({
+                    if guardar_chofer_nube({
                         "nombre": nc_nom,
                         "rfc": nc_rfc,
                         "tipo": nc_tip,
                         "licencia": nc_lic,
                         "ruta": nc_rut,
-                    })
-                    st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
-                    st.rerun()
+                    }):
+                        st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
+                        st.rerun()
 
         if choferes_naupa:
             st.markdown("### Editar o eliminar chofer")
@@ -1739,29 +1859,23 @@ elif accion == "Catalogo":
                         if st.session_state.get("pass_cat_naupa", "") != PASSWORDS["NAUPAGAS"]:
                             st.error("Contrasena maestra incorrecta. Ingresala al final de la pagina.")
                         else:
-                            nombre_anterior = c_edit.get("nombre")
-                            nuevo_nombre = ec_nom.strip().upper()
-                            actualizar_chofer_nube(ck, {
-                                "nombre": nuevo_nombre,
+                            if actualizar_chofer_nube(ck, {
+                                "nombre": ec_nom.strip().upper(),
                                 "rfc": ec_rfc.strip().upper(),
                                 "tipo": ec_tip,
                                 "licencia": ec_lic.strip().upper(),
                                 "ruta": ec_rut.strip(),
-                            })
-                            if nombre_anterior and nombre_anterior != nuevo_nombre:
-                                for u in st.session_state.naupa_unidades_p1:
-                                    if u.get("chofer_asignado") == nombre_anterior:
-                                        u["chofer_asignado"] = nuevo_nombre
-                            st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
-                            st.rerun()
+                            }):
+                                st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
+                                st.rerun()
                 with bc2:
                     if st.button("Eliminar chofer", key=f"btn_del_ch_{ck}", use_container_width=True):
                         if st.session_state.get("pass_cat_naupa", "") != PASSWORDS["NAUPAGAS"]:
                             st.error("Contrasena maestra incorrecta. Ingresala al final de la pagina.")
                         else:
-                            eliminar_chofer_nube(ck)
-                            st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
-                            st.rerun()
+                            if eliminar_chofer_nube(ck):
+                                st.session_state["cat_msg_ok"] = "Cambios guardados con exito"
+                                st.rerun()
 
     st.markdown("---")
     st.text_input(
