@@ -1,6 +1,8 @@
 streamlit
+pandas
+openpyxl
 supabase
 fpdf2
+pypdf
 qrcode
 requests
-pypdf
