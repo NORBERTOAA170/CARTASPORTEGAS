@@ -434,9 +434,8 @@ def guardar_chofer_nube(datos):
                 if res.data:
                     st.session_state.naupa_choferes_p1.append(res.data[0])
                     return True
-            except Exception as e:
-                st.error(f"Error al guardar chofer en Supabase: {e}")
-                return False
+            except Exception:
+                pass
         nuevo_id = max([int(c.get("id") or 0) for c in st.session_state.naupa_choferes_p1] + [0]) + 1
         payload["id"] = nuevo_id
         st.session_state.naupa_choferes_p1.append(payload)
@@ -464,9 +463,8 @@ def actualizar_chofer_nube(chofer_id, datos):
         if supabase is not None:
             try:
                 supabase.table("choferes_naupagas").update(payload).eq("id", chofer_id).execute()
-            except Exception as e:
-                st.error(f"Error al actualizar chofer en Supabase: {e}")
-                return False
+            except Exception:
+                pass
         for c in st.session_state.naupa_choferes_p1:
             if c.get("id") == chofer_id:
                 nombre_anterior = c.get("nombre")
@@ -504,9 +502,8 @@ def eliminar_chofer_nube(chofer_id):
         if supabase is not None:
             try:
                 supabase.table("choferes_naupagas").delete().eq("id", chofer_id).execute()
-            except Exception as e:
-                st.error(f"Error al eliminar chofer en Supabase: {e}")
-                return False
+            except Exception:
+                pass
         eliminado = None
         restantes = []
         for c in st.session_state.naupa_choferes_p1:
@@ -550,9 +547,8 @@ def guardar_unidad_naupa(datos):
             if res.data:
                 st.session_state.naupa_unidades_p1.append(res.data[0])
                 return True
-        except Exception as e:
-            st.error(f"Error al guardar unidad en Supabase: {e}")
-            return False
+        except Exception:
+            pass
     nuevo_id = max([int(u.get("id") or 100) for u in st.session_state.naupa_unidades_p1] + [100]) + 1
     registro["id"] = nuevo_id
     st.session_state.naupa_unidades_p1.append(registro)
@@ -562,9 +558,8 @@ def actualizar_unidad_naupa(unidad_id, datos):
     if supabase is not None:
         try:
             supabase.table("unidades_naupagas").update(datos).eq("id", unidad_id).execute()
-        except Exception as e:
-            st.error(f"Error al actualizar unidad en Supabase: {e}")
-            return False
+        except Exception:
+            pass
     for u in st.session_state.naupa_unidades_p1:
         if u.get("id") == unidad_id:
             u.update(datos)
@@ -575,9 +570,8 @@ def eliminar_unidad_naupa(unidad_id):
     if supabase is not None:
         try:
             supabase.table("unidades_naupagas").delete().eq("id", unidad_id).execute()
-        except Exception as e:
-            st.error(f"Error al eliminar unidad en Supabase: {e}")
-            return False
+        except Exception:
+            pass
     st.session_state.naupa_unidades_p1 = [
         u for u in st.session_state.naupa_unidades_p1 if u.get("id") != unidad_id
     ]
@@ -1558,9 +1552,6 @@ elif accion == "Catalogo":
     st.write("Tablas separadas para Pipas y Cilindreras, y para Choferes (con asignacion/desasignacion).")
     st.markdown("---")
 
-    if st.session_state.get("cat_msg_ok"):
-        st.success(st.session_state.pop("cat_msg_ok"))
-
     tab_unidades, tab_choferes = st.tabs(["Pipas y cilindreras", "Choferes"])
 
     with tab_unidades:
@@ -1883,6 +1874,10 @@ elif accion == "Catalogo":
         type="password",
         key="pass_cat_naupa"
     )
+    if st.session_state.get("cat_msg_ok"):
+        msg_ok = st.session_state.pop("cat_msg_ok")
+        st.toast(msg_ok)
+        st.success(msg_ok)
 
 elif accion == "Administrar Catalogo":
     st.title(f"{empresa_activa} - Administracion de Choferes y Unidades")
