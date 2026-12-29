@@ -61,6 +61,8 @@ PLACAS_PIPAS_GRANDES_TRASLADO = {
     "18AF4Y",
 }
 
+PLACAS_DESTINO_VER_PUE = {"XN1018B", "XP3908B"}
+
 def es_pipa_grande_naupa(empresa: str, eco: str = "", placas: str = "") -> bool:
     if empresa != "NAUPAGAS":
         return False
@@ -74,6 +76,17 @@ def requiere_vin_y_color(empresa: str, tipo_unidad_sat: str, eco: str, placas: s
         and tipo_unidad_sat == "Autotanque (Pipa)"
         and es_pipa_grande_naupa(empresa, eco, placas)
     )
+
+def resolver_estado_destino(empresa: str, placas: str = "", fallback: str = "Veracruz") -> str:
+    pla_norm = str(placas or "").strip().upper()
+    if empresa == "NAUPAGAS" and pla_norm in PLACAS_DESTINO_VER_PUE:
+        return "Veracruz y Puebla"
+    return fallback
+
+def resolver_destino_masivo(empresa: str, ch: dict) -> str:
+    ruta_propia = (ch.get("ruta") or "").strip()
+    estado_dest = resolver_estado_destino(empresa, ch.get("placas", ""), "Veracruz")
+    return f"{ruta_propia}, {estado_dest}" if ruta_propia else estado_dest
 
 def generar_excel_bytes(registros: list, nombre_hoja: str = "Datos") -> bytes:
     df = pd.DataFrame(registros)
@@ -999,8 +1012,7 @@ if accion == "Nueva Carta Porte":
                     eco_u = str(ch.get("eco") or "S/N").strip().upper()
                     placas_u = str(ch.get("placas") or "S/P").strip().upper()
                     es_pipa_grande = es_pipa_grande_naupa(empresa_activa, eco_u, placas_u)
-                    ruta_propia = (ch.get("ruta") or "").strip()
-                    dir_destino_m = f"{ruta_propia}, Veracruz" if ruta_propia else "Veracruz"
+                    dir_destino_m = resolver_destino_masivo(empresa_activa, ch)
 
                     if tipo_u == "Autotanque (Pipa)":
                         cap_num = float(ch.get("capacidad_num") or 0.0)
@@ -1283,11 +1295,12 @@ if accion == "Nueva Carta Porte":
             else:
                 rfc_destino = ""
                 nombre_destino = "Varios clientes"
+                estado_default_dest = resolver_estado_destino(empresa_activa, placas, "Veracruz")
                 col_m_lib1, col_m_lib2 = st.columns(2)
                 with col_m_lib1:
                     zona_libre_destino = st.text_input("Destinos / Zona de Reparto", value=def_ruta, key=f"ruta_zona_{def_eco}_{def_placas}", placeholder="Ej. Banderilla, Xalapa, Las Vigas")
                 with col_m_lib2:
-                    estado_libre_destino = st.text_input("Estado / Region", value="Veracruz", placeholder="Ej. Veracruz")
+                    estado_libre_destino = st.text_input("Estado / Region", value=estado_default_dest, key=f"estado_zona_{def_eco}_{def_placas}", placeholder="Ej. Veracruz")
                 dir_destino_final = f"{zona_libre_destino}, {estado_libre_destino}"
 
     with st.container(border=True):
