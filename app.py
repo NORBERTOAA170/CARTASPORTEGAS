@@ -731,7 +731,7 @@ def generar_pdf(d):
         pdf.set_font("helvetica", "B", 8)
         pdf.cell(12, 5, safe_str("RFC:"), ln=0)
         pdf.set_font("helvetica", "", 8)
-        rfc_dest_val = d.get("rfc_destino", "") if str(d.get("rfc_destino", "")).strip() else "S/N (Público General)"
+        rfc_dest_val = d.get("rfc_destino", "") if str(d.get("rfc_destino", "")).strip() else "XAXX010101000"
         pdf.cell(0, 5, safe_str(f"{rfc_dest_val}"), ln=1)
 
         pdf.set_font("helvetica", "B", 8)
