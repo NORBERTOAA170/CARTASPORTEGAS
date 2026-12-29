@@ -1912,31 +1912,138 @@ elif accion == "Administrar Catalogo":
 
                 if edicion_detallada:
                     with st.expander("Edición detallada del registro", expanded=True):
-                        d1, d2, d3 = st.columns(3)
-                        with d1:
-                            d_nombre = st.text_input("Nombre Completo", value=datos_sel.get("nombre", ""), key=f"d_nom_{op_key}")
-                            d_rfc = st.text_input("RFC", value=datos_sel.get("rfc", ""), key=f"d_rfc_{op_key}")
-                            d_tipo = st.selectbox("Tipo Licencia", ["Estatal", "Federal"], index=0 if datos_sel.get("tipo", "Estatal") == "Estatal" else 1, key=f"d_tip_{op_key}")
-                            d_lic = st.text_input("Numero Licencia", value=datos_sel.get("licencia", ""), key=f"d_lic_{op_key}")
-                            d_ruta = st.text_area("Ruta del chofer", value=datos_sel.get("ruta", ""), height=70, key=f"d_rut_{op_key}")
-                        with d2:
-                            d_sat = st.selectbox("Tipo Unidad SAT", ["Autotanque (Pipa)", "Vehículo Repartidor (Cilindrera)"], index=0 if datos_sel.get("tipo_unidad_sat", "Autotanque (Pipa)") == "Autotanque (Pipa)" else 1, key=f"d_sat_{op_key}")
-                            d_eco = st.text_input("Numero Economico", value=datos_sel.get("eco", ""), key=f"d_eco_{op_key}")
-                            d_marca = st.text_input("Marca / Modelo", value=datos_sel.get("marca", ""), key=f"d_mar_{op_key}")
-                            d_placas = st.text_input("Placas", value=datos_sel.get("placas", ""), key=f"d_pla_{op_key}")
+                        # 1. CHOFER Y RUTA
+                        with st.container(border=True):
+                            st.markdown("#### Chofer y ruta")
+                            ch1, ch2 = st.columns(2)
+                            with ch1:
+                                d_nombre = st.text_input(
+                                    "Nombre Completo",
+                                    value=datos_sel.get("nombre", ""),
+                                    key=f"d_nom_{op_key}",
+                                )
+                                d_tipo = st.selectbox(
+                                    "Tipo Licencia",
+                                    ["Estatal", "Federal"],
+                                    index=0 if datos_sel.get("tipo", "Estatal") == "Estatal" else 1,
+                                    key=f"d_tip_{op_key}",
+                                )
+                            with ch2:
+                                d_rfc = st.text_input(
+                                    "RFC",
+                                    value=datos_sel.get("rfc", ""),
+                                    key=f"d_rfc_{op_key}",
+                                )
+                                d_lic = st.text_input(
+                                    "Numero Licencia",
+                                    value=datos_sel.get("licencia", ""),
+                                    key=f"d_lic_{op_key}",
+                                )
+                            d_ruta = st.text_area(
+                                "Ruta del chofer",
+                                value=datos_sel.get("ruta", ""),
+                                height=75,
+                                key=f"d_rut_{op_key}",
+                            )
+
+                        # 2. PIPA O UNIDAD (CAMPOS CONDICIONALES)
+                        with st.container(border=True):
+                            st.markdown("#### Unidad o pipa")
+                            u_top1, u_top2 = st.columns(2)
+                            with u_top1:
+                                d_sat = st.selectbox(
+                                    "Tipo Unidad SAT",
+                                    ["Autotanque (Pipa)", "Vehículo Repartidor (Cilindrera)"],
+                                    index=0 if datos_sel.get("tipo_unidad_sat", "Autotanque (Pipa)") == "Autotanque (Pipa)" else 1,
+                                    key=f"d_sat_{op_key}",
+                                )
+                            with u_top2:
+                                d_eco = st.text_input(
+                                    "Numero Economico",
+                                    value=datos_sel.get("eco", ""),
+                                    key=f"d_eco_{op_key}",
+                                )
+
+                            u_mid1, u_mid2 = st.columns(2)
+                            with u_mid1:
+                                d_marca = st.text_input(
+                                    "Marca / Modelo",
+                                    value=datos_sel.get("marca", ""),
+                                    key=f"d_mar_{op_key}",
+                                )
+                            with u_mid2:
+                                d_placas = st.text_input(
+                                    "Placas",
+                                    value=datos_sel.get("placas", ""),
+                                    key=f"d_pla_{op_key}",
+                                )
+
+                            if d_sat == "Autotanque (Pipa)":
+                                d_cap_num = st.number_input(
+                                    "Capacidad (litros)",
+                                    min_value=0.0,
+                                    value=float(datos_sel.get("capacidad_num") or 0.0),
+                                    step=100.0,
+                                    key=f"d_cn_{op_key}",
+                                )
+                                d_cap_txt = f"{float(d_cap_num):,.0f} Lts"
+                                d_c20 = 0
+                                d_c30 = 0
+                            else:
+                                cil1, cil2 = st.columns(2)
+                                with cil1:
+                                    d_c20 = st.number_input(
+                                        "Cilindros 20 KG",
+                                        min_value=0,
+                                        value=int(datos_sel.get("cant_20") or 0),
+                                        step=1,
+                                        key=f"d_c20_{op_key}",
+                                    )
+                                with cil2:
+                                    d_c30 = st.number_input(
+                                        "Cilindros 30 KG",
+                                        min_value=0,
+                                        value=int(datos_sel.get("cant_30") or 0),
+                                        step=1,
+                                        key=f"d_c30_{op_key}",
+                                    )
+                                d_cap_txt = f"{int(d_c20)} de 20 kg y {int(d_c30)} de 30 kg"
+                                d_cap_num = 0.0
+
                             if requiere_vin_y_color(empresa_activa, d_sat, d_eco):
-                                d_serie = st.text_input("Serie / VIN", value=datos_sel.get("serie", "S/N"), key=f"d_ser_{op_key}")
-                                d_color = st.text_input("Color", value=datos_sel.get("color", "GRIS"), key=f"d_col_{op_key}")
+                                v1, v2 = st.columns(2)
+                                with v1:
+                                    d_serie = st.text_input(
+                                        "Serie / VIN",
+                                        value=datos_sel.get("serie", "S/N"),
+                                        key=f"d_ser_{op_key}",
+                                    )
+                                with v2:
+                                    d_color = st.text_input(
+                                        "Color",
+                                        value=datos_sel.get("color", "GRIS"),
+                                        key=f"d_col_{op_key}",
+                                    )
                             else:
                                 d_serie = "S/N"
                                 d_color = "GRIS"
-                        with d3:
-                            d_cap_txt = st.text_input("Capacidad (texto)", value=datos_sel.get("capacidad_txt", ""), key=f"d_ct_{op_key}")
-                            d_cap_num = st.number_input("Capacidad (litros)", min_value=0.0, value=float(datos_sel.get("capacidad_num") or 0.0), step=100.0, key=f"d_cn_{op_key}")
-                            d_c20 = st.number_input("Cilindros 20 KG", min_value=0, value=int(datos_sel.get("cant_20") or 0), step=1, key=f"d_c20_{op_key}")
-                            d_c30 = st.number_input("Cilindros 30 KG", min_value=0, value=int(datos_sel.get("cant_30") or 0), step=1, key=f"d_c30_{op_key}")
-                            d_aseg = st.text_input("Aseguradora", value=datos_sel.get("aseguradora", "Qualitas"), key=f"d_ase_{op_key}")
-                            d_pol = st.text_input("Numero de Poliza", value=datos_sel.get("poliza", ""), key=f"d_pol_{op_key}")
+
+                        # 3. SEGURO Y POLIZA
+                        with st.container(border=True):
+                            st.markdown("#### Seguro y poliza")
+                            p1, p2 = st.columns(2)
+                            with p1:
+                                d_aseg = st.text_input(
+                                    "Aseguradora",
+                                    value=datos_sel.get("aseguradora", "Qualitas"),
+                                    key=f"d_ase_{op_key}",
+                                )
+                            with p2:
+                                d_pol = st.text_input(
+                                    "Numero de Poliza",
+                                    value=datos_sel.get("poliza", ""),
+                                    key=f"d_pol_{op_key}",
+                                )
 
                         if st.button("Guardar edición detallada", key=f"btn_det_{op_key}", type="primary", use_container_width=True):
                             if pass_modificar != PASSWORDS.get(empresa_activa):
