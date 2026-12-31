@@ -377,7 +377,7 @@ def cargar_historial_nube():
 
 def eliminar_carta_nube(carta_id):
     tabla_cartas = "cartas_naupagas" if empresa_activa == "NAUPAGAS" else "cartas_econogas"
-    if supabase is not None:
+    if supabase is not None and carta_id is not None:
         try:
             supabase.table(tabla_cartas).delete().eq("id", carta_id).execute()
         except Exception:
@@ -385,6 +385,24 @@ def eliminar_carta_nube(carta_id):
     st.session_state[f"historial_local_{empresa_activa.lower()}"] = [
         c for c in st.session_state[f"historial_local_{empresa_activa.lower()}"]
         if c.get("id") != carta_id and c.get("folio") != carta_id
+    ]
+    return True
+
+def eliminar_cartas_lote_nube(cartas_a_borrar):
+    tabla_cartas = "cartas_naupagas" if empresa_activa == "NAUPAGAS" else "cartas_econogas"
+    ids_validos = [c.get("id") for c in cartas_a_borrar if c.get("id") is not None]
+    folios_locales = {c.get("folio") for c in cartas_a_borrar if c.get("folio")}
+
+    if supabase is not None and ids_validos:
+        try:
+            supabase.table(tabla_cartas).delete().in_("id", ids_validos).execute()
+        except Exception as e:
+            st.error(f"Error al eliminar en lote en Supabase: {e}")
+            return False
+
+    st.session_state[f"historial_local_{empresa_activa.lower()}"] = [
+        c for c in st.session_state[f"historial_local_{empresa_activa.lower()}"]
+        if c.get("id") not in ids_validos and c.get("folio") not in folios_locales
     ]
     return True
 
@@ -1510,6 +1528,63 @@ elif accion == "Historial de Documentos":
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 key=f"dl_xlsx_hist_{empresa_activa}",
             )
+
+            flag_borrar_masivo = f"mostrar_borrar_masivo_{empresa_activa}"
+            if flag_borrar_masivo not in st.session_state:
+                st.session_state[flag_borrar_masivo] = False
+
+            if st.button("Borrar cartas porte", key=f"btn_abrir_borrar_lote_{empresa_activa}"):
+                st.session_state[flag_borrar_masivo] = not st.session_state[flag_borrar_masivo]
+
+            if st.session_state[flag_borrar_masivo]:
+                with st.container(border=True):
+                    opciones_borrar = {}
+                    for i, c in enumerate(cartas_filtradas):
+                        etiqueta_b = (
+                            f"Folio {c.get('folio', 'N/A')} | "
+                            f"{c.get('placas', 'S/P')} | "
+                            f"{c.get('nombre_chofer', '')} | "
+                            f"{c.get('fecha_registro', '')}"
+                        )
+                        opciones_borrar[f"{etiqueta_b} [#{i}]"] = c
+
+                    seleccion_borrar = st.multiselect(
+                        "Selecciona las cartas porte que deseas borrar:",
+                        options=list(opciones_borrar.keys()),
+                        key=f"ms_borrar_cartas_{empresa_activa}",
+                    )
+                    pass_lote = st.text_input(
+                        "Contraseña de autorización",
+                        type="password",
+                        key=f"pass_borrar_lote_{empresa_activa}",
+                    )
+                    col_b1, col_b2 = st.columns([2, 1])
+                    with col_b1:
+                        if st.button(
+                            f"Confirmar borrado ({len(seleccion_borrar)})",
+                            key=f"btn_confirmar_borrar_lote_{empresa_activa}",
+                            type="primary",
+                            use_container_width=True,
+                        ):
+                            if not seleccion_borrar:
+                                st.warning("Selecciona al menos una carta porte.")
+                            elif pass_lote != PASSWORDS.get(empresa_activa):
+                                st.error("Contraseña incorrecta.")
+                            else:
+                                registros_borrar = [opciones_borrar[k] for k in seleccion_borrar]
+                                if eliminar_cartas_lote_nube(registros_borrar):
+                                    st.session_state[flag_borrar_masivo] = False
+                                    st.success(f"Se eliminaron {len(registros_borrar)} carta(s) porte.")
+                                    st.rerun()
+                    with col_b2:
+                        if st.button(
+                            "Cancelar",
+                            key=f"btn_cancelar_borrar_lote_{empresa_activa}",
+                            use_container_width=True,
+                        ):
+                            st.session_state[flag_borrar_masivo] = False
+                            st.rerun()
+
             for idx, carta in enumerate(cartas_filtradas):
                 with st.container(border=True):
                     col_h1, col_h2, col_h3 = st.columns([3, 3, 2])
