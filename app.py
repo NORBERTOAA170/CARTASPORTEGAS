@@ -1538,21 +1538,34 @@ elif accion == "Historial de Documentos":
 
             if st.session_state[flag_borrar_masivo]:
                 with st.container(border=True):
-                    opciones_borrar = {}
-                    for i, c in enumerate(cartas_filtradas):
-                        etiqueta_b = (
-                            f"Folio {c.get('folio', 'N/A')} | "
-                            f"{c.get('placas', 'S/P')} | "
-                            f"{c.get('nombre_chofer', '')} | "
-                            f"{c.get('fecha_registro', '')}"
-                        )
-                        opciones_borrar[f"{etiqueta_b} [#{i}]"] = c
+                    st.write("**Marca las cartas porte que deseas borrar:**")
 
-                    seleccion_borrar = st.multiselect(
-                        "Selecciona las cartas porte que deseas borrar:",
-                        options=list(opciones_borrar.keys()),
-                        key=f"ms_borrar_cartas_{empresa_activa}",
-                    )
+                    col_u1, col_u2, _ = st.columns([1.2, 1.2, 3])
+                    with col_u1:
+                        if st.button("Marcar todas", key=f"chk_all_{empresa_activa}", use_container_width=True):
+                            for i in range(len(cartas_filtradas)):
+                                st.session_state[f"chk_del_{empresa_activa}_{i}"] = True
+                            st.rerun()
+                    with col_u2:
+                        if st.button("Desmarcar todas", key=f"unchk_all_{empresa_activa}", use_container_width=True):
+                            for i in range(len(cartas_filtradas)):
+                                st.session_state[f"chk_del_{empresa_activa}_{i}"] = False
+                            st.rerun()
+
+                    registros_seleccionados = []
+                    with st.container(height=280, border=True):
+                        for i, c in enumerate(cartas_filtradas):
+                            etiqueta_c = (
+                                f"**Folio {c.get('folio', 'N/A')}** | "
+                                f"{c.get('placas', 'S/P')} | "
+                                f"{c.get('nombre_chofer', '')} | "
+                                f"{c.get('fecha_registro', '')}"
+                            )
+                            if st.checkbox(etiqueta_c, key=f"chk_del_{empresa_activa}_{i}"):
+                                registros_seleccionados.append(c)
+
+                    st.caption(f"Seleccionadas para borrar: **{len(registros_seleccionados)}**")
+
                     pass_lote = st.text_input(
                         "Contraseña de autorización",
                         type="password",
@@ -1561,20 +1574,21 @@ elif accion == "Historial de Documentos":
                     col_b1, col_b2 = st.columns([2, 1])
                     with col_b1:
                         if st.button(
-                            f"Confirmar borrado ({len(seleccion_borrar)})",
+                            f"Confirmar borrado ({len(registros_seleccionados)})",
                             key=f"btn_confirmar_borrar_lote_{empresa_activa}",
                             type="primary",
                             use_container_width=True,
                         ):
-                            if not seleccion_borrar:
-                                st.warning("Selecciona al menos una carta porte.")
+                            if not registros_seleccionados:
+                                st.warning("Marca al menos una carta porte.")
                             elif pass_lote != PASSWORDS.get(empresa_activa):
                                 st.error("Contraseña incorrecta.")
                             else:
-                                registros_borrar = [opciones_borrar[k] for k in seleccion_borrar]
-                                if eliminar_cartas_lote_nube(registros_borrar):
+                                if eliminar_cartas_lote_nube(registros_seleccionados):
+                                    for i in range(len(cartas_filtradas)):
+                                        st.session_state.pop(f"chk_del_{empresa_activa}_{i}", None)
                                     st.session_state[flag_borrar_masivo] = False
-                                    st.success(f"Se eliminaron {len(registros_borrar)} carta(s) porte.")
+                                    st.success(f"Se eliminaron {len(registros_seleccionados)} carta(s) porte.")
                                     st.rerun()
                     with col_b2:
                         if st.button(
@@ -1582,6 +1596,8 @@ elif accion == "Historial de Documentos":
                             key=f"btn_cancelar_borrar_lote_{empresa_activa}",
                             use_container_width=True,
                         ):
+                            for i in range(len(cartas_filtradas)):
+                                st.session_state.pop(f"chk_del_{empresa_activa}_{i}", None)
                             st.session_state[flag_borrar_masivo] = False
                             st.rerun()
 
